@@ -1,0 +1,30 @@
+# Heph Plugins
+
+Official plugin repository and catalog index for **[Heph Work](https://github.com/heph-ie/heph-work)**.
+
+Heph Work reads `heph-catalog.json` from this repository by default under **Settings → Plugins & MCP → Discover**.
+
+## Available Plugins
+
+| Plugin | Kind | Version | Description |
+| :--- | :---: | :---: | :--- |
+| [`heph.github-vscode-theme`](./plugins/github-vscode-theme) | Theme | `1.0.0` | GitHub Primer Light Default, Dark Default, and Dark Dimmed color themes with paired automatic light/dark switching and xterm.js terminal palettes. |
+
+## Plugin Structure
+
+Each plugin lives under `plugins/<name>/` and ships a versioned `heph-plugin.json` manifest conforming to the [Heph Plugin Manifest v1 Schema](https://raw.githubusercontent.com/heph-ie/heph-work/main/packages/plugin-sdk/schemas/heph-plugin.v1.schema.json).
+
+- **Theme plugins (`kind: "theme"`)** are pure declarative JSON packages with zero JS execution and hot-apply immediately without restarting the Heph Work daemon.
+- **UI / Host / MCP / Hybrid plugins** use `@heph/plugin-sdk` and mount cleanly onto Heph Work's host extension seams and browser UI slots.
+
+## Converting a VS Code Theme
+
+You can convert any standard VS Code color theme JSON into a Heph Work theme plugin with the included utility:
+
+```bash
+node tools/import-vscode-theme.mjs ./path/to/vscode-theme.json ./plugins/my-theme
+```
+
+## License
+
+MIT
