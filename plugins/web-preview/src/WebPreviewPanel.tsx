@@ -1,13 +1,21 @@
-import { useEffect, useRef, useState, useCallback } from "react";
+import {
+  useLayoutEffect,
+  useEffect,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
 import {
   ArrowLeft,
   ArrowRight,
   RotateCw,
   X,
-  Crosshair,
+  MousePointerClick,
+  MoreHorizontal,
+  Check,
+  Globe,
   ExternalLink,
   Trash2,
-  Import,
 } from "lucide-react";
 import {
   activeTarget,
@@ -15,12 +23,40 @@ import {
   type Host,
   type Params,
   type DesktopBrowserView,
-  type ElementSelection,
-  type Target,
   type BrowserState,
 } from "./host";
-import { SelectionCard } from "./SelectionCard";
-import { enter } from "./format-selection";
+import { handoff } from "./handoff";
+
+const storageKey = "heph.web-preview.recents";
+function recentUrl(value: string) {
+  const u = new URL(value);
+  return u.origin + u.pathname;
+}
+function readRecent(): string[] {
+  try {
+    const data: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
+    if (Array.isArray(data))
+      return [
+        ...new Set(
+          data
+            .filter((x) => typeof x === "string" && /^https?:\/\//i.test(x))
+            .map((x) => normalize(x))
+            .filter(Boolean)
+            .map(recentUrl),
+        ),
+      ].slice(0, 6);
+  } catch {
+    /* Storage can be disabled. */
+  }
+  return [];
+}
+function saveRecent(items: string[]) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(items));
+  } catch {
+    /* Keep the session list in memory. */
+  }
+}
 
 export function normalize(raw: string, onSelf?: () => void) {
   let value = raw.trim();
@@ -109,14 +145,49 @@ export function WebPreviewPanel({
   const current = useRef("");
   const [url, setUrl] = useState("");
   const [draft, edit] = useState("");
+  // Keep display stable so switching profiles does not replay inspector params.
+  const ephemeral = useRef(false);
   const [profileId, profile] = useState("default");
   const [view, setView] = useState<DesktopBrowserView>();
   const [state, update] = useState<BrowserState>();
   const [picking, pick] = useState(false);
-  const [card, review] = useState<{
-    selection: ElementSelection;
-    target?: Target;
-  }>();
+  const [focused, focus] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const overflow = useRef<HTMLDivElement>(null);
+  const [recent, setRecent] = useState(readRecent);
+  const request = useRef(0);
+  useEffect(() => {
+    saveRecent(recent);
+  }, [recent]);
+  useLayoutEffect(() => {
+    if (!view || view !== live.current) return;
+    if (!url || menu) {
+      view.setVisible(false);
+      return;
+    }
+    return watchVisibility(container.current!, view);
+  }, [view, !!url, menu, profileId, browser]);
+  useEffect(() => {
+    if (!menu) return;
+    const outside = (e: Event) => {
+      if (!overflow.current?.contains(e.target as Node)) setMenu(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.isComposing && e.keyCode !== 229) {
+        e.stopPropagation();
+        setMenu(false);
+        overflow.current?.querySelector("button")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("click", outside);
+    document.addEventListener("keydown", escape, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("click", outside);
+      document.removeEventListener("keydown", escape, true);
+    };
+  }, [menu]);
   const [history, record] = useState({ items: [] as string[], index: -1 });
   const [revision, reload] = useState(0);
   const [loading, load] = useState(false);
@@ -132,6 +203,12 @@ export function WebPreviewPanel({
   const display = useCallback((value: string) => {
     current.current = value;
     setUrl(value);
+    if (!ephemeral.current) {
+      const item = recentUrl(value);
+      setRecent((items) =>
+        [item, ...items.filter((x) => x !== item)].slice(0, 6),
+      );
+    }
     edit(value);
   }, []);
   const go = useCallback(
@@ -206,20 +283,16 @@ export function WebPreviewPanel({
         }
         live.current = v;
         setView(v);
-        const hide = watchVisibility(container.current!, v);
+        v.setVisible(false);
         const initial = current.current;
         const unsubscribe = v.subscribe((s) => {
+          if (disposed) return;
           update(s);
-          if (
-            /^https?:\/\//i.test(s.url) &&
-            normalize(s.url) &&
-            s.url !== current.current
-          )
-            display(s.url);
+          const next = /^https?:\/\//i.test(s.url) ? normalize(s.url) : "";
+          if (next && next !== current.current) display(next);
         });
         cleanup = () => {
           unsubscribe();
-          hide();
           v.dispose();
         };
         if (initial) void v.navigate(initial).catch(fail);
@@ -232,160 +305,282 @@ export function WebPreviewPanel({
       setView(undefined);
       update(undefined);
       pick(false);
-      review(undefined);
+      request.current++;
     };
   }, [browser, profileId, display, fail]);
   async function select() {
     if (!view) return;
+    const id = ++request.current;
+    if (picking) {
+      pick(false);
+      view.cancelPickElement?.();
+      return;
+    }
     const target = activeTarget(ctx);
+    const locale =
+      ctx.workbench.getSnapshot().locale === "zh-CN" ? "zh-CN" : "en";
+    const root = document.documentElement;
+    const theme =
+      root.classList.contains("dark") ||
+      root.dataset.theme === "dark" ||
+      window.matchMedia?.("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
     pick(true);
     try {
-      const selection = await view.pickElement();
-      if (selection && live.current === view) review({ selection, target });
+      const selection = await view.pickElement({
+        locale,
+        theme,
+        canSend: Boolean(target?.threadId),
+      });
+      if (!selection || live.current !== view || id !== request.current) return;
+      pick(false);
+      await handoff(ctx, target, selection, locale);
     } catch {
-      fail();
+      if (id === request.current) fail();
     } finally {
-      if (live.current === view) pick(false);
+      if (id === request.current) pick(false);
     }
-  }
-  async function migrate() {
-    if (!browser) return;
-    const { status } = await browser.requestProfileMigration(profileId, {
-      siteHost: url ? new URL(url).hostname : undefined,
-    });
-    ctx.toast.show({
-      title: {
-        completed: tr(ctx, "Cookies imported", "已导入 Cookie"),
-        cancelled: tr(ctx, "Import cancelled", "已取消导入"),
-        unsupported: tr(ctx, "Import unsupported", "不支持导入"),
-      }[status],
-    });
   }
   function move(delta: number) {
     const index = history.index + delta;
     if (browser) void (delta < 0 ? view?.back() : view?.forward())?.catch(fail);
     else go(history.items[index], index);
   }
+  const t = (en: string, zh: string) => tr(ctx, en, zh);
+  const busy = browser ? state?.loading : loading;
+  const external = t("Open externally", "在外部浏览器打开");
+  const openExternal = () => window.open(url, "_blank", "noopener,noreferrer");
+  const pickLabel = picking
+    ? t("Cancel picking (Esc)", "取消拾取 (Esc)")
+    : t("Pick element", "拾取元素");
   return (
     <div className="hwp">
       <header>
-        <button
-          title="Back"
-          disabled={browser ? !state?.canGoBack : history.index < 1}
-          onClick={() => move(-1)}
-        >
-          <ArrowLeft />
-        </button>
-        <button
-          title="Forward"
-          disabled={
-            browser
-              ? !state?.canGoForward
-              : history.index + 1 >= history.items.length
-          }
-          onClick={() => move(1)}
-        >
-          <ArrowRight />
-        </button>
-        <button
-          title="Reload"
-          disabled={!url}
-          onClick={() =>
-            browser ? view?.reload().catch(fail) : go(url, history.index)
-          }
-        >
-          <RotateCw />
-        </button>
-        <button
-          title="Stop"
-          disabled={browser ? !state?.loading : !loading}
-          onClick={() => {
-            if (browser) view?.stop().catch(fail);
-            else {
-              stop(true);
-              load(false);
+        <div className="hwp-nav">
+          <button
+            title={t("Back", "后退")}
+            disabled={browser ? !state?.canGoBack : history.index < 1}
+            onClick={() => move(-1)}
+          >
+            <ArrowLeft />
+          </button>
+          <button
+            title={t("Forward", "前进")}
+            disabled={
+              browser
+                ? !state?.canGoForward
+                : history.index + 1 >= history.items.length
             }
-          }}
-        >
-          <X />
-        </button>
-        <input
-          aria-label="URL"
-          title={state?.title}
-          placeholder="localhost:3000"
-          value={draft}
-          onChange={(e) => edit(e.target.value)}
-          onKeyDown={(e) => {
-            e.stopPropagation();
-            if (enter(e)) go(draft);
-          }}
-        />
-        {browser && (
-          <>
-            <select
-              aria-label="Profile"
-              value={profileId}
-              onChange={(e) => profile(e.target.value)}
-            >
-              <option value="default">Default</option>
-              <option value="work">Work</option>
-              <option value="ephemeral">Ephemeral</option>
-            </select>
-            <button
-              title="Import cookies…"
-              onClick={() => migrate().catch(fail)}
-            >
-              <Import />
+            onClick={() => move(1)}
+          >
+            <ArrowRight />
+          </button>
+          <button
+            title={busy ? t("Stop", "停止") : t("Reload", "重新加载")}
+            disabled={!url}
+            onClick={() => {
+              if (browser) (busy ? view?.stop() : view?.reload())?.catch(fail);
+              else if (busy) {
+                stop(true);
+                load(false);
+              } else go(url, history.index);
+            }}
+          >
+            {busy ? <X /> : <RotateCw />}
+          </button>
+        </div>
+        <div className="hwp-address">
+          <input
+            aria-label="URL"
+            title={state?.title}
+            placeholder="localhost:3000"
+            value={draft}
+            onFocus={(e) => {
+              focus(true);
+              e.currentTarget.select();
+            }}
+            onBlur={() => focus(false)}
+            onChange={(e) => edit(e.target.value)}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (
+                e.nativeEvent.isComposing ||
+                e.keyCode === 229 ||
+                e.key === "Process"
+              )
+                return;
+              if (e.key === "Escape") {
+                edit(url);
+                e.currentTarget.blur();
+              }
+              if (e.key === "Enter") {
+                go(draft);
+                e.currentTarget.blur();
+              }
+            }}
+          />
+          {url && !focused && (
+            <button title={external} onClick={openExternal}>
+              <ExternalLink />
             </button>
-            <button
-              title="Clear cookies"
-              onClick={() => browser.clearProfile(profileId).catch(fail)}
-            >
-              <Trash2 />
-            </button>
-            <button
-              title="Pick element"
-              disabled={!view || picking || !!card}
-              aria-pressed={picking}
-              onClick={select}
-            >
-              <Crosshair />
-              {picking && "Picking…"}
-            </button>
-          </>
-        )}
-        <button
-          title="Open externally"
-          disabled={!url}
-          onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
-        >
-          <ExternalLink />
-        </button>
-      </header>
-      {browser ? (
-        <div ref={container} className="hwp-native" />
-      ) : (
-        <>
-          {url && !stopped && (
-            <iframe
-              key={revision}
-              title="Web Preview"
-              sandbox="allow-scripts allow-forms allow-popups"
-              src={url}
-              onLoad={() => load(false)}
-            />
           )}
-          <small>
-            {stopped
-              ? "Stopped. Reload to retry."
-              : url
-                ? "If this site blocks framing, open it externally."
-                : "Enter a URL to preview a site."}
-          </small>
-        </>
+        </div>
+        {browser && (
+          <button
+            title={pickLabel}
+            aria-label={pickLabel}
+            aria-pressed={picking}
+            disabled={!view || !url}
+            onClick={select}
+          >
+            <MousePointerClick />
+          </button>
+        )}
+        <div className="hwp-overflow" ref={overflow}>
+          <button
+            title={t("More", "更多")}
+            aria-haspopup="menu"
+            aria-expanded={menu}
+            onClick={() => setMenu(!menu)}
+          >
+            <MoreHorizontal />
+          </button>
+          {menu && (
+            <div
+              role="menu"
+              onClick={(e) => {
+                if ((e.target as Element).closest("button")) setMenu(false);
+              }}
+            >
+              {browser && (
+                <>
+                  <div className="hwp-caption">{t("Profile", "配置文件")}</div>
+                  {Object.entries({
+                    default: t("Default", "默认"),
+                    work: t("Work", "工作"),
+                    ephemeral: t("Ephemeral", "无痕"),
+                  }).map(([id, label]) => (
+                    <button
+                      role="menuitemradio"
+                      aria-checked={profileId === id}
+                      key={id}
+                      onClick={() => {
+                        if (profileId === "ephemeral" && id !== profileId) {
+                          current.current = "";
+                          setUrl("");
+                          edit("");
+                        }
+                        ephemeral.current = id === "ephemeral";
+                        profile(id);
+                      }}
+                    >
+                      {profileId === id ? <Check /> : <span />}
+                      {label}
+                    </button>
+                  ))}
+                  <hr />
+                  <button
+                    role="menuitem"
+                    onClick={() =>
+                      (view?.clearCookies
+                        ? view.clearCookies()
+                        : browser.clearProfile(profileId)
+                      )
+                        .then(() =>
+                          ctx.toast.show({
+                            title: t("Cookies cleared", "已清空 Cookie"),
+                          }),
+                        )
+                        .catch(fail)
+                    }
+                  >
+                    <Trash2 />
+                    {t("Clear cookies", "清空 Cookie")}
+                  </button>
+                </>
+              )}
+              <button role="menuitem" disabled={!url} onClick={openExternal}>
+                <ExternalLink />
+                {external}
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+      {!url && (
+        <div className="hwp-empty">
+          <div>
+            <div className="hwp-globe">
+              <Globe />
+            </div>
+            <h2>{t("Web Preview", "网页预览")}</h2>
+            <p>
+              {t(
+                "Enter a URL above or pick a quick target",
+                "输入网址或选择下方快捷入口",
+              )}
+            </p>
+            <div className="hwp-chips">
+              {[3000, 5173, 8080].map((port) => (
+                <button key={port} onClick={() => go("localhost:" + port)}>
+                  localhost:{port}
+                </button>
+              ))}
+            </div>
+            {!!recent.length && (
+              <div className="hwp-recent">
+                <div className="hwp-caption">
+                  {t("Recent URLs", "最近访问")}
+                </div>
+                {recent.map((item) => {
+                  const { host, pathname } = new URL(item);
+                  return (
+                    <div key={item}>
+                      <button title={item} onClick={() => go(item)}>
+                        {host}
+                        {pathname !== "/" && pathname}
+                      </button>
+                      <button
+                        title={t("Remove from recent", "从最近访问中移除")}
+                        onClick={() =>
+                          setRecent((items) => items.filter((x) => x !== item))
+                        }
+                      >
+                        <X />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       )}
-      {card && (
-        <SelectionCard ctx={ctx} {...card} dismiss={() => review(undefined)} />
+      {browser ? (
+        <div ref={container} className="hwp-native" hidden={!url} />
+      ) : (
+        url && (
+          <>
+            {url && !stopped && (
+              <iframe
+                key={revision}
+                title="Web Preview"
+                sandbox="allow-scripts allow-forms allow-popups"
+                src={url}
+                onLoad={() => load(false)}
+              />
+            )}
+            <small>
+              {stopped
+                ? t("Stopped. Reload to retry.", "已停止，请重新加载。")
+                : t(
+                    "If this site blocks framing, open it externally.",
+                    "如果网站禁止嵌入，请在外部浏览器打开。",
+                  )}
+            </small>
+          </>
+        )
       )}
     </div>
   );

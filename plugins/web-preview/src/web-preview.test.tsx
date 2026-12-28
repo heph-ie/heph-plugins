@@ -1,4 +1,5 @@
-import { it, expect, vi, afterEach } from "vitest";
+/// <reference types="vitest/jsdom" />
+import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   act,
   cleanup,
@@ -10,10 +11,15 @@ import {
 import apply, { HtmlPreview } from "./client";
 import { WebPreviewPanel, normalize } from "./WebPreviewPanel";
 import { formatSelection } from "./format-selection";
-import type { Host, BrowserState } from "./host";
+import type { Host, BrowserState, ElementSelection } from "./host";
 
+beforeEach(() => {
+  vi.stubGlobal("localStorage", jsdom.window.localStorage);
+});
 afterEach(() => {
   cleanup();
+  localStorage.clear();
+  delete document.documentElement.dataset.theme;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -47,6 +53,7 @@ it("registers both surfaces and opens the browser from the command", () => {
     ["inspectorTab", "heph.web-preview.browser"],
     ["command", "heph.web-preview.open"],
   ]);
+  expect(calls[1][1].customHeader).toBeUndefined();
   calls[2][1].run();
   expect(ctx.inspector.openTab).toHaveBeenCalledWith("browser");
 });
@@ -65,12 +72,12 @@ it("keeps local HTML opaque across script toggles and reloads", () => {
   expect(frame().getAttribute("sandbox")).toBe("");
   expect(frame().getAttribute("srcdoc")).toContain("<script>");
   const old = frame();
-  fireEvent.click(screen.getByLabelText("Allow scripts"));
+  fireEvent.click(screen.getByText("Scripts"));
   expect(frame()).not.toBe(old);
   expect(frame().getAttribute("sandbox")).toBe("allow-scripts");
   fireEvent.click(screen.getByTitle("Reload"));
   expect(frame().getAttribute("sandbox")).toBe("allow-scripts");
-  fireEvent.click(screen.getByLabelText("Allow scripts"));
+  fireEvent.click(screen.getByText("Scripts"));
   expect(frame().getAttribute("sandbox")).toBe("");
 });
 it.each([undefined, "short"])("fetches full HTML for %s", async (content) => {
@@ -152,7 +159,7 @@ const selection = {
   screenshot: new Blob(["png"]),
 };
 it("bounds snippets and fences embedded backticks", () => {
-  const md = formatSelection(
+  const { text: md } = formatSelection(
     { ...selection, htmlPreview: selection.htmlPreview + "x".repeat(9000) },
     "",
   );
@@ -160,7 +167,7 @@ it("bounds snippets and fences embedded backticks", () => {
   expect(md).not.toContain("initial");
   expect(md.length).toBeLessThan(4500);
 });
-function desktop() {
+function desktop(empty = false) {
   const ctx = host();
   const unsubscribe = vi.fn();
   const view = {
@@ -173,7 +180,7 @@ function desktop() {
     setVisible: vi.fn(),
     subscribe: vi.fn((fn: (state: BrowserState) => void) => {
       fn({
-        url: selection.pageUrl,
+        url: empty ? "" : selection.pageUrl,
         title: "Example",
         loading: true,
         canGoBack: true,
@@ -181,31 +188,22 @@ function desktop() {
       });
       return unsubscribe;
     }),
-    pickElement: vi.fn(async () => selection),
+    cancelPickElement: vi.fn(),
+    pickElement: vi.fn(async (): Promise<ElementSelection | null> => selection),
   };
   const browser = {
     mount: vi.fn(async () => ({ ...view })),
     clearProfile: vi.fn(async () => {}),
-    requestProfileMigration: vi.fn(async () => ({
-      status: "completed" as const,
-    })),
   };
-  vi.stubGlobal(
-    "URL",
-    class extends URL {
-      static createObjectURL = vi.fn(() => "blob:thumb");
-      static revokeObjectURL = vi.fn();
-    },
-  );
   const panel = render(
     <WebPreviewPanel
       ctx={{ ...ctx, desktop: { browser } }}
-      params={{ url: selection.pageUrl }}
+      params={empty ? undefined : { url: selection.pageUrl }}
     />,
   );
   return { ctx, browser, view, panel, unsubscribe };
 }
-it("switches profiles, migrates cookies and disposes every subscription", async () => {
+it("switches profiles, clears cookies and disposes every subscription", async () => {
   const { ctx, browser, view, panel, unsubscribe } = desktop();
   await waitFor(() =>
     expect(view.navigate).toHaveBeenCalledWith(selection.pageUrl),
@@ -216,8 +214,12 @@ it("switches profiles, migrates cookies and disposes every subscription", async 
     userAgentMode: "chromium",
   });
   expect((screen.getByTitle("Back") as HTMLButtonElement).disabled).toBe(false);
+  expect(document.querySelector("select")).toBeNull();
   for (const value of ["work", "ephemeral"]) {
-    fireEvent.change(screen.getByLabelText("Profile"), { target: { value } });
+    fireEvent.click(screen.getByTitle("More"));
+    expect(screen.queryByTitle(/Import/)).toBeNull();
+    expect(screen.getAllByRole("menuitemradio")).toHaveLength(3);
+    fireEvent.click(screen.getByText(value === "work" ? "Work" : "Ephemeral"));
     await waitFor(() =>
       expect(browser.mount).toHaveBeenCalledWith(expect.anything(), {
         profileId: value,
@@ -225,15 +227,12 @@ it("switches profiles, migrates cookies and disposes every subscription", async 
         userAgentMode: "chromium",
       }),
     );
-    fireEvent.click(screen.getByTitle("Import cookies…"));
-    expect(browser.requestProfileMigration).toHaveBeenCalledWith(value, {
-      siteHost: "example.org",
-    });
-    fireEvent.click(screen.getByTitle("Clear cookies"));
+    fireEvent.click(screen.getByTitle("More"));
+    fireEvent.click(screen.getByText("Clear cookies"));
     expect(browser.clearProfile).toHaveBeenCalledWith(value);
   }
   await waitFor(() =>
-    expect(ctx.toast.show).toHaveBeenCalledWith({ title: "Cookies imported" }),
+    expect(ctx.toast.show).toHaveBeenCalledWith({ title: "Cookies cleared" }),
   );
   panel.unmount();
   expect(view.dispose).toHaveBeenCalledTimes(3);
@@ -241,7 +240,7 @@ it("switches profiles, migrates cookies and disposes every subscription", async 
   expect(view.setVisible).toHaveBeenLastCalledWith(false);
 });
 it.each(["attach", "missing", "refused"])(
-  "reviews and routes selection for %s",
+  "directly routes selection for %s",
   async (mode) => {
     const { ctx, view } = desktop();
     if (mode === "missing")
@@ -251,18 +250,13 @@ it.each(["attach", "missing", "refused"])(
     if (mode === "refused")
       ctx.actions.invoke.mockResolvedValueOnce({ attached: false });
     await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
-    fireEvent.click(screen.getByTitle("Pick element"));
-    expect(await screen.findByText("<Save>")).toBeTruthy();
-    expect(screen.getByText("App.tsx:24")).toBeTruthy();
-    expect(
-      (await screen.findByAltText("Picked element")).getAttribute("src"),
-    ).toBe("blob:thumb");
-    const note = screen.getByPlaceholderText("Describe the change you want…");
-    fireEvent.change(note, { target: { value: "修改" } });
-    fireEvent.keyDown(note, { key: "Enter", isComposing: true });
-    expect(ctx.actions.invoke).not.toHaveBeenCalled();
+    view.pickElement.mockResolvedValue({
+      ...selection,
+      action: "attach",
+      comment: "修改",
+    });
     await act(async () => {
-      fireEvent.click(screen.getByText("Attach to chat"));
+      fireEvent.click(screen.getByTitle("Pick element"));
     });
     const [name, payload] = ctx.actions.invoke.mock.calls[0];
     expect(name).toBe("composer.attachContext");
@@ -284,8 +278,16 @@ it.each(["attach", "missing", "refused"])(
         text: payload.text,
       });
     else expect(ctx.actions.invoke).toHaveBeenCalledTimes(1);
-    if (mode === "refused") fireEvent.click(screen.getByText("Dismiss"));
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:thumb");
+    expect(payload).toMatchObject({
+      title: "<Save>",
+      subtitle: "App.tsx:24",
+      kind: "element",
+      submit: false,
+    });
+    expect(ctx.toast.show).toHaveBeenCalledWith({
+      title:
+        mode === "refused" ? "Could not attach to chat" : "Attached to chat",
+    });
   },
 );
 it("hides the native view for an overlapping dialog and restores it on close", async () => {
@@ -330,38 +332,293 @@ it("blocks the workbench origin with a localized hint", () => {
     title: "工作台无法预览与自身同源的网址",
   });
 });
-it.each([
-  "workspace",
-  "thread",
-  "missing",
-  "undefined",
-  "refusal",
-  "during fallback",
-])("keeps selection on %s", async (mode) => {
+it.each(["workspace", "thread", "undefined", "refusal", "during fallback"])(
+  "keeps selection on %s",
+  async (mode) => {
+    const { ctx, view } = desktop();
+    const snapshot = ctx.workbench.getSnapshot();
+    ctx.workbench.getSnapshot = () => snapshot;
+
+    await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
+    fireEvent.click(screen.getByTitle("Pick element"));
+
+    if (mode === "workspace") snapshot.activeWorkspaceId = "other";
+    if (mode === "thread") snapshot.activeThreadId = "other";
+    ctx.actions.invoke
+      .mockImplementationOnce(async () => {
+        if (mode === "during fallback") snapshot.activeThreadId = "other";
+      })
+      .mockResolvedValueOnce(
+        mode === "refusal" ? { inserted: false } : undefined,
+      );
+    await waitFor(() => expect(ctx.toast.show).toHaveBeenCalled());
+    expect(ctx.actions.invoke).toHaveBeenCalledTimes(
+      mode === "during fallback"
+        ? 1
+        : ["undefined", "refusal"].includes(mode)
+          ? 2
+          : 0,
+    );
+  },
+);
+const click = (title: string) => fireEvent.click(screen.getByTitle(title));
+it("combines stop and reload, selects and restores the URL and opens externally", async () => {
+  const { view } = desktop();
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  await screen.findByTitle("Stop");
+  expect(screen.queryByTitle("Reload")).toBeNull();
+  click("Stop");
+  expect(view.stop).toHaveBeenCalled();
+  act(() =>
+    view.subscribe.mock.calls[0][0]({
+      url: selection.pageUrl,
+      title: "",
+      loading: false,
+      canGoBack: false,
+      canGoForward: false,
+    }),
+  );
+  click("Reload");
+  expect(view.reload).toHaveBeenCalled();
+  const input = screen.getByLabelText("URL") as HTMLInputElement;
+  act(() => input.focus());
+  expect([input.selectionStart, input.selectionEnd]).toEqual([
+    0,
+    input.value.length,
+  ]);
+  expect(screen.queryByTitle("Open externally")).toBeNull();
+  fireEvent.change(input, { target: { value: "draft" } });
+  fireEvent.keyDown(input, { key: "Escape", isComposing: true });
+  expect(input.value).toBe("draft");
+  fireEvent.keyDown(input, { key: "Escape" });
+  expect(input.value).toBe(selection.pageUrl);
+  expect(document.activeElement).not.toBe(input);
+  fireEvent.mouseOver(input.parentElement!);
+  click("Open externally");
+  expect(open).toHaveBeenCalledWith(
+    selection.pageUrl,
+    "_blank",
+    "noopener,noreferrer",
+  );
+});
+it("hides the native view when empty and under the menu", async () => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 400, 250),
+  );
+  const { view } = desktop(true);
+  await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
+  expect(view.setVisible).not.toHaveBeenCalledWith(true);
+  expect(screen.getByText("Web Preview")).toBeTruthy();
+  click("More");
+  expect(
+    (screen.getByText("Open externally") as HTMLButtonElement).disabled,
+  ).toBe(true);
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("menu")).toBeNull();
+  fireEvent.click(screen.getByText("localhost:5173"));
+  expect(view.navigate).toHaveBeenCalledWith("http://localhost:5173/");
+  expect(view.setVisible).toHaveBeenLastCalledWith(true);
+  click("More");
+  expect(view.setVisible).toHaveBeenLastCalledWith(false);
+  fireEvent.pointerDown(document.body);
+  expect(view.setVisible).toHaveBeenLastCalledWith(true);
+});
+it("normalizes, caps, deduplicates, removes and reopens persisted URLs", () => {
+  vi.stubGlobal("localStorage", sessionStorage);
+  const key = "heph.web-preview.recents";
+  localStorage.setItem(
+    key,
+    JSON.stringify([
+      "javascript:alert(1)",
+      "https://EXAMPLE.org/a",
+      "https://example.org/a",
+      ...Array.from({ length: 7 }, (_, i) => "https://site.test/" + i),
+    ]),
+  );
+  const panel = render(<WebPreviewPanel ctx={host()} />);
+  expect(screen.getAllByTitle("Remove from recent")).toHaveLength(6);
+  fireEvent.click(screen.getAllByTitle("Remove from recent")[1]);
+  fireEvent.click(screen.getByText("site.test/2"));
+  expect(screen.getByTitle("Web Preview").getAttribute("src")).toBe(
+    "https://site.test/2",
+  );
+  panel.unmount();
+  render(<WebPreviewPanel ctx={host()} />);
+  expect(screen.queryByText("site.test/0")).toBeNull();
+  expect(JSON.parse(localStorage.getItem(key)!)).toEqual([
+    "https://site.test/2",
+    "https://example.org/a",
+    "https://site.test/1",
+    "https://site.test/3",
+    "https://site.test/4",
+  ]);
+});
+it("passes picker preferences and discards a late result after cancellation", async () => {
   const { ctx, view } = desktop();
   const snapshot = ctx.workbench.getSnapshot();
-  ctx.workbench.getSnapshot = () => snapshot;
-  if (mode === "missing") snapshot.activeThreadId = "";
-  await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
-  fireEvent.click(screen.getByTitle("Pick element"));
-  await screen.findByText("<Save>");
-  if (mode === "workspace") snapshot.activeWorkspaceId = "other";
-  if (mode === "thread") snapshot.activeThreadId = "other";
-  ctx.actions.invoke
-    .mockImplementationOnce(async () => {
-      if (mode === "during fallback") snapshot.activeThreadId = "other";
-    })
-    .mockResolvedValueOnce(
-      mode === "refusal" ? { inserted: false } : undefined,
-    );
-  fireEvent.click(screen.getByText("Attach to chat"));
-  await waitFor(() => expect(ctx.toast.show).toHaveBeenCalled());
-  expect(ctx.actions.invoke).toHaveBeenCalledTimes(
-    mode === "during fallback"
-      ? 1
-      : ["undefined", "refusal"].includes(mode)
-        ? 2
-        : 0,
+  ctx.workbench.getSnapshot = () => ({
+    ...snapshot,
+    locale: "zh-CN",
+    activeThreadId: "",
+  });
+  document.documentElement.dataset.theme = "dark";
+  await screen.findByTitle("拾取元素");
+  await act(async () => {
+    click("拾取元素");
+  });
+  expect(view.pickElement).toHaveBeenCalledWith({
+    locale: "zh-CN",
+    theme: "dark",
+    canSend: false,
+  });
+  expect(ctx.actions.invoke).toHaveBeenCalledWith(
+    "composer.attachContext",
+    expect.objectContaining({ target: { workspaceId: "w" } }),
   );
-  expect(screen.getByText("Dismiss")).toBeTruthy();
+  let finish!: () => void;
+  view.pickElement.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = () => resolve(selection);
+      }),
+  );
+  ctx.actions.invoke.mockClear();
+  click("拾取元素");
+  expect(view.pickElement).toHaveBeenCalledWith({
+    locale: "zh-CN",
+    theme: "dark",
+    canSend: false,
+  });
+  expect(screen.getByTitle("取消拾取 (Esc)").textContent).toBe("");
+  click("取消拾取 (Esc)");
+  expect(view.cancelPickElement).toHaveBeenCalled();
+  await act(async () => finish());
+  expect(ctx.actions.invoke).not.toHaveBeenCalled();
+});
+it.each(["send", "copy"] as const)(
+  "routes multiple elements for %s",
+  async (action) => {
+    const { view, ctx } = desktop();
+    const writeText = vi.fn();
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    view.pickElement.mockResolvedValue({
+      ...selection,
+      action,
+      comment: "fix both",
+      elements: [selection, { tagName: "input", selector: "#name" }],
+    });
+    ctx.actions.invoke.mockResolvedValue({ attached: true, submitted: true });
+    await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
+    await act(async () => {
+      click("Pick element");
+    });
+    expect(view.pickElement).toHaveBeenCalledWith({
+      locale: "en",
+      theme: "light",
+      canSend: true,
+    });
+    if (action === "copy") expect(ctx.actions.invoke).not.toHaveBeenCalled();
+    else
+      expect(ctx.actions.invoke).toHaveBeenCalledWith(
+        "composer.attachContext",
+        expect.objectContaining({ submit: true, title: "2 elements" }),
+      );
+    const text =
+      action === "copy"
+        ? writeText.mock.calls[0][0]
+        : ctx.actions.invoke.mock.calls[0][1].text;
+    for (const part of ["#save", "#name", "fix both"])
+      expect(text).toContain(part);
+    expect(ctx.toast.show).toHaveBeenCalledWith({
+      title: action === "copy" ? "Copied element context" : "Sent to chat",
+    });
+  },
+);
+
+it.each(["Action not registered: composer.attachContext", "Upload failed"])(
+  "only falls back for unavailable actions (%s)",
+  async (message) => {
+    const { ctx, view } = desktop();
+    ctx.actions.invoke
+      .mockRejectedValueOnce(new Error(message))
+      .mockResolvedValueOnce({ inserted: true });
+    await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
+    await act(async () => {
+      click("Pick element");
+    });
+    expect(ctx.actions.invoke).toHaveBeenCalledTimes(
+      message.startsWith("Action") ? 2 : 1,
+    );
+  },
+);
+
+it.each(["Default", "Work"])(
+  "leaves ephemeral browsing with a blank %s view",
+  async (name) => {
+    const { view } = desktop(true);
+    await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
+    click("More");
+    fireEvent.click(screen.getByText("Ephemeral"));
+    await waitFor(() => expect(view.subscribe).toHaveBeenCalledTimes(2));
+    const url = "https://private.test/secret?code=x";
+    act(() =>
+      view.subscribe.mock.calls[1][0]({
+        url,
+        title: "",
+        loading: false,
+        canGoBack: false,
+        canGoForward: false,
+      }),
+    );
+    const input = screen.getByLabelText("URL") as HTMLInputElement;
+    expect(input.value).toBe(url);
+    expect(localStorage.getItem("heph.web-preview.recents")).toBe("[]");
+    click("More");
+    fireEvent.click(screen.getByText(name));
+    await waitFor(() => expect(view.subscribe).toHaveBeenCalledTimes(3));
+    expect(input.value).toBe("");
+    expect(view.navigate).not.toHaveBeenCalled();
+    expect(localStorage.getItem("heph.web-preview.recents")).toBe("[]");
+  },
+);
+
+it("stores only origins and paths for new and existing recent URLs", () => {
+  const key = "heph.web-preview.recents";
+  localStorage.setItem(
+    key,
+    JSON.stringify(["https://old.test/a?key=x#secret"]),
+  );
+  const url = "https://example.test/path?code=x#token=y";
+  render(<WebPreviewPanel ctx={host()} params={{ url }} />);
+  expect(screen.getByTitle("Web Preview").getAttribute("src")).toBe(url);
+  expect(JSON.parse(localStorage.getItem(key)!)).toEqual([
+    "https://example.test/path",
+    "https://old.test/a",
+  ]);
+});
+
+it("clears cookies on the active ephemeral view", async () => {
+  const { browser, view } = desktop(true);
+  await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
+  const clearCookies = vi.fn(async () => {});
+  Object.assign(view, { clearCookies });
+  click("More");
+  fireEvent.click(screen.getByText("Ephemeral"));
+  await waitFor(() => expect(view.subscribe).toHaveBeenCalledTimes(2));
+  click("More");
+  fireEvent.click(screen.getByText("Clear cookies"));
+  expect(clearCookies).toHaveBeenCalledOnce();
+  expect(browser.clearProfile).not.toHaveBeenCalled();
+});
+
+it("reports failure when the composer declines the attachment", async () => {
+  const { ctx, view } = desktop();
+  ctx.actions.invoke.mockResolvedValue({ attached: false, submitted: false });
+  await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
+  await act(async () => {
+    click("Pick element");
+  });
+  expect(ctx.toast.show.mock.calls).toEqual([
+    [{ title: "Could not attach to chat" }],
+  ]);
 });

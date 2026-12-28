@@ -34,22 +34,25 @@ export function HtmlPreview({ ctx, target }: { ctx: Host; target: Preview }) {
     <div className="hwp">
       <header>
         <strong>{path.split(/[\\/]/).pop()}</strong>
-        <label>
-          <input
-            type="checkbox"
-            checked={scripts}
-            onChange={(e) => toggle(e.target.checked)}
-          />{" "}
-          Allow scripts
-        </label>
-        <button title="Reload" onClick={() => reload(revision + 1)}>
+        <button
+          className="hwp-toggle"
+          aria-pressed={scripts}
+          onClick={() => toggle(!scripts)}
+        >
+          {tr(ctx, "Scripts", "允许脚本")}
+        </button>
+        <button
+          title={tr(ctx, "Reload", "重新加载")}
+          onClick={() => reload(revision + 1)}
+        >
           <RotateCw size={15} />
         </button>
         {/^https?:\/\//i.test(path) && (
           <button
+            title={tr(ctx, "Open in Web Preview", "在网页预览中打开")}
             onClick={() => ctx.inspector.openTab("browser", { url: path })}
           >
-            Open in Web Preview
+            <Globe />
           </button>
         )}
       </header>

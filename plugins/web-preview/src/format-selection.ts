@@ -1,7 +1,7 @@
-import type { ElementSelection } from "./host";
-export const badge = (s: ElementSelection) =>
+import type { ElementSelection, ElementSelectionItem } from "./host";
+const badge = (s: ElementSelectionItem) =>
   "<" + (s.componentName || s.tagName) + ">";
-export const sourceLabel = (s: ElementSelection) =>
+const sourceLabel = (s: ElementSelectionItem) =>
   s.source
     ? [s.source.file, s.source.line].filter((x) => x != null).join(":")
     : s.selector;
@@ -11,30 +11,41 @@ function block(language: string, value: string) {
   );
   return [fence + language, value, fence].join("\n");
 }
-export function formatSelection(s: ElementSelection, note: string) {
+function describe(s: ElementSelectionItem) {
   const styles = Object.entries(s.styles ?? {})
     .filter(([, v]) => v && !/^(initial|unset|inherit|revert|normal)$/.test(v))
     .map(([k, v]) => k + ": " + v + ";")
     .join("\n");
   return [
-    "## Picked element",
-    "Page: " + (s.pageTitle ? s.pageTitle + " — " : "") + s.pageUrl,
     (s.componentName ? "React component" : "Element") + ": `" + badge(s) + "`",
     s.source && "Source: " + sourceLabel(s),
     "CSS selector: " + s.selector,
     styles && block("css", styles.slice(0, 3000)),
     s.htmlPreview && block("html", s.htmlPreview.slice(0, 4000)),
-    note.trim() && "User note: " + note.trim(),
   ]
     .filter(Boolean)
     .join("\n\n");
 }
-export function enter(e: React.KeyboardEvent) {
-  const k = e.nativeEvent;
-  return (
-    !k.isComposing &&
-    k.keyCode !== 229 &&
-    k.key !== "Process" &&
-    e.key === "Enter"
-  );
+
+export function formatSelection(s: ElementSelection, locale = "en") {
+  const items = s.elements?.length ? s.elements : [s];
+  const first = items[0];
+  const multiple = items.length > 1;
+  const title = multiple
+    ? locale === "zh-CN"
+      ? items.length + " 个元素"
+      : items.length + " elements"
+    : badge(first);
+  const subtitle = first.source
+    ? sourceLabel(first).split(/[\\/]/).pop()
+    : first.selector;
+  const text = [
+    multiple ? "## Picked elements" : "## Picked element",
+    "Page: " + (s.pageTitle ? s.pageTitle + " — " : "") + s.pageUrl,
+    ...items.map(describe),
+    s.comment?.trim() && "User note: " + s.comment.trim(),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  return { title, subtitle, text };
 }
