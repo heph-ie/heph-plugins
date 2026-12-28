@@ -39,13 +39,14 @@ export function formatSelection(s: ElementSelection, locale = "en") {
   const subtitle = first.source
     ? sourceLabel(first).split(/[\\/]/).pop()
     : first.selector;
+  const note = s.comment?.trim() || undefined;
   const text = [
+    note,
     multiple ? "## Picked elements" : "## Picked element",
     "Page: " + (s.pageTitle ? s.pageTitle + " — " : "") + s.pageUrl,
     ...items.map(describe),
-    s.comment?.trim() && "User note: " + s.comment.trim(),
   ]
     .filter(Boolean)
     .join("\n\n");
-  return { title, subtitle, text };
+  return { title, subtitle, note, text };
 }

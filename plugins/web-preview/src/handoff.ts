@@ -13,7 +13,7 @@ export async function handoff(
   s: ElementSelection,
   locale: string,
 ) {
-  const { text, title, subtitle } = formatSelection(s, locale);
+  const { title, subtitle, note, text } = formatSelection(s, locale);
   const notify = (en: string, zh: string) =>
     ctx.toast.show({ title: tr(ctx, en, zh) });
   if (s.action === "copy") {
@@ -48,6 +48,7 @@ export async function handoff(
         kind: "element",
         title,
         subtitle,
+        note,
         text,
         files,
         submit,

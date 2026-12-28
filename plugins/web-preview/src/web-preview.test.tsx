@@ -253,7 +253,7 @@ it.each(["attach", "missing", "refused"])(
     view.pickElement.mockResolvedValue({
       ...selection,
       action: "attach",
-      comment: "修改",
+      comment: " 修改 ",
     });
     await act(async () => {
       fireEvent.click(screen.getByTitle("Pick element"));
@@ -261,6 +261,8 @@ it.each(["attach", "missing", "refused"])(
     const [name, payload] = ctx.actions.invoke.mock.calls[0];
     expect(name).toBe("composer.attachContext");
     expect(payload.target).toEqual({ workspaceId: "w", threadId: "t" });
+    expect(payload.note).toBe("修改");
+    expect(payload.text).toMatch(/^修改\n\n## Picked element\n\nPage: /);
     expect(payload.files[0]).toBeInstanceOf(File);
     expect(payload.files[0].name).toBe("picked-element.png");
     expect(payload.files[0].type).toBe("image/png");
@@ -269,7 +271,7 @@ it.each(["attach", "missing", "refused"])(
       "App.tsx:24",
       "#save",
       "color: red",
-      "修改",
+      "<button>",
       selection.pageUrl,
     ])
       expect(payload.text).toContain(s);
@@ -527,7 +529,8 @@ it.each(["send", "copy"] as const)(
       action === "copy"
         ? writeText.mock.calls[0][0]
         : ctx.actions.invoke.mock.calls[0][1].text;
-    for (const part of ["#save", "#name", "fix both"])
+    expect(text).toMatch(/^fix both\n\n## Picked elements/);
+    for (const part of ["#save", "#name"])
       expect(text).toContain(part);
     expect(ctx.toast.show).toHaveBeenCalledWith({
       title: action === "copy" ? "Copied element context" : "Sent to chat",

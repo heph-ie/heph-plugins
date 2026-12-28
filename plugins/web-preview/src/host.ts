@@ -32,6 +32,7 @@ export interface Attachment {
   kind?: "element" | "pdf" | "file" | "generic";
   title: string;
   subtitle?: string;
+  note?: string;
   text: string;
   files?: File[];
   submit?: boolean;
