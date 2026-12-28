@@ -88,7 +88,6 @@ export default function apply(ctx: Host) {
     getLabel: () => tr(ctx, "Web Preview", "网页预览"),
     patterns: ["heph://url/**"],
     keepAlive: true,
-    customHeader: true,
     order: 60,
     iconMount: (el) => render(el, <Globe size={15} />),
     mount: (el, params) =>

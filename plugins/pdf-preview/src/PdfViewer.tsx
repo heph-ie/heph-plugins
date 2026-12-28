@@ -13,7 +13,16 @@ import {
   PasswordResponses,
   type PDFDocumentProxy,
 } from "pdfjs-dist"
-import { ChevronLeft, ChevronRight, Minus, Plus, Search, X } from "lucide-react"
+import {
+  ChevronLeft,
+  ChevronRight,
+  MessageSquarePlus,
+  Minus,
+  MoveHorizontal,
+  Plus,
+  Search,
+  X,
+} from "lucide-react"
 import type { Context, Target } from "./client"
 import { Page, type Size, type Hit } from "./Page"
 
@@ -423,13 +432,16 @@ function Reader({
           <Plus />
         </button>
         <button
+          aria-label={t("Fit width", "适应宽度")}
+          title={t("Fit width", "适应宽度")}
           aria-pressed={zoom === undefined}
           onClick={() => setZoom(undefined)}
         >
-          {t("Fit width", "适应宽度")}
+          <MoveHorizontal />
         </button>
         <button
           aria-label={search}
+          title={search}
           aria-pressed={open}
           onClick={() => {
             reset()
@@ -438,8 +450,13 @@ function Reader({
         >
           <Search />
         </button>
-        <button onMouseDown={(e) => e.preventDefault()} onClick={send}>
-          {t("Send to chat", "发送到聊天")}
+        <button
+          aria-label={t("Send to chat", "发送到聊天")}
+          title={t("Send to chat", "发送到聊天")}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={send}
+        >
+          <MessageSquarePlus />
         </button>
       </div>
       {open && (

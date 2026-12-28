@@ -678,7 +678,7 @@ class yi {
     t.div.style.transform = e, t.div.hidden = !1;
   }
 }
-const $t = "http://www.w3.org/2000/svg";
+const zt = "http://www.w3.org/2000/svg";
 class ue {
   static CSS = 96;
   static PDF = 72;
@@ -979,7 +979,7 @@ function st(d) {
   } = d.getTransform();
   return [t, e, s, i, n, r];
 }
-function Ft(d) {
+function Nt(d) {
   const {
     a: t,
     b: e,
@@ -1002,11 +1002,11 @@ function Qt(d, t, e = !1, s = !0) {
   }
   s && d.setAttribute("data-main-rotation", t.rotation);
 }
-class Ut {
+class jt {
   constructor() {
     const {
       pixelRatio: t
-    } = Ut;
+    } = jt;
     this.sx = t, this.sy = t;
   }
   get scaled() {
@@ -1017,7 +1017,7 @@ class Ut {
   }
   limitCanvas(t, e, s, i, n = -1) {
     let r = 1 / 0, a = 1 / 0, o = 1 / 0;
-    s = Ut.capPixels(s, n), s > 0 && (r = Math.sqrt(s / (t * e))), i !== -1 && (a = i / t, o = i / e);
+    s = jt.capPixels(s, n), s > 0 && (r = Math.sqrt(s / (t * e))), i !== -1 && (a = i / t, o = i / e);
     const l = Math.min(r, a, o);
     return this.sx > l || this.sy > l ? (this.sx = l, this.sy = l, !0) : !1;
   }
@@ -2936,7 +2936,7 @@ class Yt {
     (this.#F ||= /* @__PURE__ */ new Map()).set(t, e);
   }
 }
-class Bt {
+class Ht {
   #t = null;
   #e = !1;
   #i = null;
@@ -2952,7 +2952,7 @@ class Bt {
   static #f = null;
   static _l10n = null;
   constructor(t) {
-    this.#h = t, this.#d = t._uiManager.useNewAltTextFlow, Bt.#f ||= Object.freeze({
+    this.#h = t, this.#d = t._uiManager.useNewAltTextFlow, Ht.#f ||= Object.freeze({
       added: "pdfjs-editor-new-alt-text-added-button",
       "added-label": "pdfjs-editor-new-alt-text-added-button-label",
       missing: "pdfjs-editor-new-alt-text-missing-button",
@@ -2962,13 +2962,13 @@ class Bt {
     });
   }
   static initialize(t) {
-    Bt._l10n ??= t;
+    Ht._l10n ??= t;
   }
   async render() {
     const t = this.#i = document.createElement("button");
     t.className = "altText", t.tabIndex = "0";
     const e = this.#s = document.createElement("span");
-    t.append(e), this.#d ? (t.classList.add("new"), t.setAttribute("data-l10n-id", Bt.#f.missing), e.setAttribute("data-l10n-id", Bt.#f["missing-label"])) : (t.setAttribute("data-l10n-id", "pdfjs-editor-alt-text-button"), e.setAttribute("data-l10n-id", "pdfjs-editor-alt-text-button-label"));
+    t.append(e), this.#d ? (t.classList.add("new"), t.setAttribute("data-l10n-id", Ht.#f.missing), e.setAttribute("data-l10n-id", Ht.#f["missing-label"])) : (t.setAttribute("data-l10n-id", "pdfjs-editor-alt-text-button"), e.setAttribute("data-l10n-id", "pdfjs-editor-alt-text-button-label"));
     const s = this.#h._uiManager._signal;
     t.addEventListener("contextmenu", It, {
       signal: s
@@ -3010,7 +3010,7 @@ class Bt {
     return this.#l;
   }
   async setGuessedText(t) {
-    this.#t === null && (this.#l = t, this.#u = await Bt._l10n.get("pdfjs-editor-new-alt-text-generated-alt-text-with-disclaimer", {
+    this.#t === null && (this.#l = t, this.#u = await Ht._l10n.get("pdfjs-editor-new-alt-text-generated-alt-text-with-disclaimer", {
       generatedAltText: t
     }), this.#g());
   }
@@ -3068,7 +3068,7 @@ class Bt {
     if (!t)
       return;
     if (this.#d) {
-      if (t.classList.toggle("done", !!this.#t), t.setAttribute("data-l10n-id", Bt.#f[this.#m]), this.#s?.setAttribute("data-l10n-id", Bt.#f[`${this.#m}-label`]), !this.#t) {
+      if (t.classList.toggle("done", !!this.#t), t.setAttribute("data-l10n-id", Ht.#f[this.#m]), this.#s?.setAttribute("data-l10n-id", Ht.#f[`${this.#m}-label`]), !this.#t) {
         this.#a?.remove();
         return;
       }
@@ -3329,7 +3329,7 @@ class qe {
     });
   }
   get MIN_TOUCH_DISTANCE_TO_PINCH() {
-    return 35 / Ut.pixelRatio;
+    return 35 / jt.pixelRatio;
   }
   #f(t) {
     if (this.#s?.())
@@ -3930,7 +3930,7 @@ class L {
     return this.div.getBoundingClientRect();
   }
   createAltText() {
-    return this.#i || (Bt.initialize(L._l10n), this.#i = new Bt(this), this.#t && (this.#i.data = this.#t, this.#t = null)), this.#i;
+    return this.#i || (Ht.initialize(L._l10n), this.#i = new Ht(this), this.#t && (this.#i.data = this.#t, this.#t = null)), this.#i;
   }
   get altTextData() {
     return this.#i?.data;
@@ -4575,7 +4575,7 @@ class wn extends L {
     return this.serializeDeleted();
   }
 }
-const Xs = 3285377520, kt = 4294901760, Nt = 65535;
+const Xs = 3285377520, kt = 4294901760, Ot = 65535;
 class Si {
   constructor(t) {
     this.h1 = t ? t & 4294967295 : Xs, this.h2 = t ? t & 4294967295 : Xs;
@@ -4594,22 +4594,22 @@ class Si {
       throw new Error("Invalid data format, must be a string or TypedArray.");
     const i = s >> 2, n = s - i * 4, r = new Uint32Array(e.buffer, 0, i);
     let a = 0, o = 0, l = this.h1, h = this.h2;
-    const c = 3432918353, u = 461845907, f = c & Nt, g = u & Nt;
+    const c = 3432918353, u = 461845907, f = c & Ot, g = u & Ot;
     for (let p = 0; p < i; p++)
-      p & 1 ? (a = r[p], a = a * c & kt | a * f & Nt, a = a << 15 | a >>> 17, a = a * u & kt | a * g & Nt, l ^= a, l = l << 13 | l >>> 19, l = l * 5 + 3864292196) : (o = r[p], o = o * c & kt | o * f & Nt, o = o << 15 | o >>> 17, o = o * u & kt | o * g & Nt, h ^= o, h = h << 13 | h >>> 19, h = h * 5 + 3864292196);
+      p & 1 ? (a = r[p], a = a * c & kt | a * f & Ot, a = a << 15 | a >>> 17, a = a * u & kt | a * g & Ot, l ^= a, l = l << 13 | l >>> 19, l = l * 5 + 3864292196) : (o = r[p], o = o * c & kt | o * f & Ot, o = o << 15 | o >>> 17, o = o * u & kt | o * g & Ot, h ^= o, h = h << 13 | h >>> 19, h = h * 5 + 3864292196);
     switch (a = 0, n) {
       case 3:
         a ^= e[i * 4 + 2] << 16;
       case 2:
         a ^= e[i * 4 + 1] << 8;
       case 1:
-        a ^= e[i * 4], a = a * c & kt | a * f & Nt, a = a << 15 | a >>> 17, a = a * u & kt | a * g & Nt, i & 1 ? l ^= a : h ^= a;
+        a ^= e[i * 4], a = a * c & kt | a * f & Ot, a = a << 15 | a >>> 17, a = a * u & kt | a * g & Ot, i & 1 ? l ^= a : h ^= a;
     }
     this.h1 = l, this.h2 = h;
   }
   hexdigest() {
     let t = this.h1, e = this.h2;
-    return t ^= e >>> 1, t = t * 3981806797 & kt | t * 36045 & Nt, e = e * 4283543511 & kt | ((e << 16 | t >>> 16) * 2950163797 & kt) >>> 16, t ^= e >>> 1, t = t * 444984403 & kt | t * 60499 & Nt, e = e * 3301882366 & kt | ((e << 16 | t >>> 16) * 3120437893 & kt) >>> 16, t ^= e >>> 1, (t >>> 0).toString(16).padStart(8, "0") + (e >>> 0).toString(16).padStart(8, "0");
+    return t ^= e >>> 1, t = t * 3981806797 & kt | t * 36045 & Ot, e = e * 4283543511 & kt | ((e << 16 | t >>> 16) * 2950163797 & kt) >>> 16, t ^= e >>> 1, t = t * 444984403 & kt | t * 60499 & Ot, e = e * 3301882366 & kt | ((e << 16 | t >>> 16) * 3120437893 & kt) >>> 16, t ^= e >>> 1, (t >>> 0).toString(16).padStart(8, "0") + (e >>> 0).toString(16).padStart(8, "0");
   }
 }
 const ms = Object.freeze({
@@ -5983,8 +5983,8 @@ class Mn extends xi {
         style: e
       } = t;
       e.visibility = "hidden", e.contain = "strict", e.width = e.height = 0, e.position = "absolute", e.top = e.left = 0, e.zIndex = -1;
-      const s = this.#a.createElementNS($t, "svg");
-      s.setAttribute("width", 0), s.setAttribute("height", 0), this.#i = this.#a.createElementNS($t, "defs"), t.append(s), s.append(this.#i), this.#a.body.append(t);
+      const s = this.#a.createElementNS(zt, "svg");
+      s.setAttribute("width", 0), s.setAttribute("height", 0), this.#i = this.#a.createElementNS(zt, "defs"), t.append(s), s.append(this.#i), this.#a.body.append(t);
     }
     return this.#i;
   }
@@ -6107,27 +6107,27 @@ class Mn extends xi {
     t && this.#r?.size || (this.#i?.parentNode.parentNode.remove(), this.#i = null, this.#e?.clear(), this.#e = null, this.#r?.clear(), this.#r = null, this.#n = 0);
   }
   #f(t) {
-    const e = this.#a.createElementNS($t, "feColorMatrix");
+    const e = this.#a.createElementNS(zt, "feColorMatrix");
     e.setAttribute("type", "matrix"), e.setAttribute("values", "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.3 0.59 0.11 0 0"), t.append(e);
   }
   #m(t) {
-    const e = this.#a.createElementNS($t, "feColorMatrix");
+    const e = this.#a.createElementNS(zt, "feColorMatrix");
     e.setAttribute("type", "matrix"), e.setAttribute("values", "0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 1 0"), t.append(e);
   }
   #g(t) {
-    const e = this.#a.createElementNS($t, "filter");
+    const e = this.#a.createElementNS(zt, "filter");
     return e.setAttribute("color-interpolation-filters", "sRGB"), e.setAttribute("id", t), this.#l.append(e), e;
   }
   #c(t, e, s) {
-    const i = this.#a.createElementNS($t, e);
+    const i = this.#a.createElementNS(zt, e);
     i.setAttribute("type", "discrete"), i.setAttribute("tableValues", s), t.append(i);
   }
   #p(t, e, s, i) {
-    const n = this.#a.createElementNS($t, "feComponentTransfer");
+    const n = this.#a.createElementNS(zt, "feComponentTransfer");
     i.append(n), this.#c(n, "feFuncR", t), this.#c(n, "feFuncG", e), this.#c(n, "feFuncB", s);
   }
   #b(t, e) {
-    const s = this.#a.createElementNS($t, "feComponentTransfer");
+    const s = this.#a.createElementNS(zt, "feComponentTransfer");
     e.append(s), this.#c(s, "feFuncA", t);
   }
   #A(t) {
@@ -6793,8 +6793,8 @@ class Is {
       _ && (S = l), C && (E = h);
       const xt = this.getSizeAndScale(S, this.ctx.canvas.width, v), Z = this.getSizeAndScale(E, this.ctx.canvas.height, w), z = xt.size, Q = Z.size, Tt = t.cachedCanvases.getCanvas("pattern-workaround", z, Q), Lt = Tt.context, Rt = _ ? Math.floor(p / l) : 0, nt = C ? Math.floor(b / h) : 0;
       for (let qt = 0; qt <= Rt; qt++)
-        for (let Ht = 0; Ht <= nt; Ht++)
-          Lt.drawImage(ft, z * qt, Q * Ht, z, Q, 0, 0, z, Q);
+        for (let Ft = 0; Ft <= nt; Ft++)
+          Lt.drawImage(ft, z * qt, Q * Ft, z, Q, 0, 0, z, Q);
       return {
         canvas: Tt.canvas,
         scaleX: xt.scale,
@@ -7085,7 +7085,7 @@ function oi(d, t) {
   if (t)
     return !0;
   T.singularValueDecompose2dScale(d, Ct);
-  const e = Math.fround(Ut.pixelRatio * ue.PDF_TO_CSS_UNITS);
+  const e = Math.fround(jt.pixelRatio * ue.PDF_TO_CSS_UNITS);
   return Ct[0] <= e && Ct[1] <= e;
 }
 const Xn = ["butt", "round", "square"], Yn = ["miter", "round", "bevel"], qn = {}, li = {};
@@ -7206,8 +7206,8 @@ class ce {
     const g = ae.slice();
     T.axialAlignedBoundingBox([0, 0, i, n], f, g);
     const [p, b, m, A] = g, y = Math.round(m - p) || 1, v = Math.round(A - b) || 1, w = this.cachedCanvases.getCanvas("fillCanvas", y, v), S = w.context, E = p, _ = b;
-    S.translate(-E, -_), S.transform(...f), c || (c = this._scaleImage(u.canvas, Ft(S)), c = c.img, l && a && l.set(h, c)), S.imageSmoothingEnabled = oi(st(S), e.interpolate), Ne(S, c, 0, 0, c.width, c.height, 0, 0, i, n), S.globalCompositeOperation = "source-in";
-    const C = T.transform(Ft(S), [1, 0, 0, 1, -E, -_]);
+    S.translate(-E, -_), S.transform(...f), c || (c = this._scaleImage(u.canvas, Nt(S)), c = c.img, l && a && l.set(h, c)), S.imageSmoothingEnabled = oi(st(S), e.interpolate), Ne(S, c, 0, 0, c.width, c.height, 0, 0, i, n), S.globalCompositeOperation = "source-in";
+    const C = T.transform(Nt(S), [1, 0, 0, 1, -E, -_]);
     return S.fillStyle = a ? r.getPattern(s, this, C, yt.FILL, t) : r, S.fillRect(0, 0, i, n), l && !a && (this.cachedCanvases.delete("fillCanvas"), l.set(h, w.canvas)), this.dependencyTracker?.recordDependencies(t, Mt.transformAndFill), {
       canvas: w.canvas,
       offsetX: Math.round(E),
@@ -7360,7 +7360,7 @@ class ce {
     if (i.globalAlpha = this.current.strokeAlpha, this.contentVisible)
       if (typeof n == "object" && n?.getPattern) {
         const r = n.isModifyingCurrentTransform() ? i.getTransform() : null;
-        if (i.save(), i.strokeStyle = n.getPattern(i, this, Ft(i), yt.STROKE, t), r) {
+        if (i.save(), i.strokeStyle = n.getPattern(i, this, Nt(i), yt.STROKE, t), r) {
           const a = new Path2D();
           a.addPath(e, i.getTransform().invertSelf().multiplySelf(r)), e = a;
         }
@@ -7377,7 +7377,7 @@ class ce {
     let a = !1;
     if (r) {
       const l = n.isModifyingCurrentTransform() ? i.getTransform() : null;
-      if (this.dependencyTracker?.save(t), i.save(), i.fillStyle = n.getPattern(i, this, Ft(i), yt.FILL, t), l) {
+      if (this.dependencyTracker?.save(t), i.save(), i.fillStyle = n.getPattern(i, this, Nt(i), yt.FILL, t), l) {
         const h = new Path2D();
         h.addPath(e, i.getTransform().invertSelf().multiplySelf(l)), e = h;
       }
@@ -7558,12 +7558,12 @@ class ce {
     const v = s.textRenderingMode & ht.FILL_STROKE_MASK, w = v === ht.FILL || v === ht.FILL_STROKE, S = v === ht.STROKE || v === ht.FILL_STROKE;
     if (w && s.patternFill) {
       r.save();
-      const x = s.fillColor.getPattern(r, this, Ft(r), yt.FILL, t);
+      const x = s.fillColor.getPattern(r, this, Nt(r), yt.FILL, t);
       A = st(r), r.restore(), r.fillStyle = x;
     }
     if (S && s.patternStroke) {
       r.save();
-      const x = s.strokeColor.getPattern(r, this, Ft(r), yt.STROKE, t);
+      const x = s.strokeColor.getPattern(r, this, Nt(r), yt.STROKE, t);
       y = st(r), r.restore(), r.strokeStyle = x;
     }
     let E = s.lineWidth;
@@ -7687,8 +7687,8 @@ class ce {
     const s = this.ctx;
     this.save(t);
     const i = this._getPattern(t, e);
-    s.fillStyle = i.getPattern(s, this, Ft(s), yt.SHADING, t);
-    const n = Ft(s);
+    s.fillStyle = i.getPattern(s, this, Nt(s), yt.SHADING, t);
+    const n = Nt(s);
     if (n) {
       const {
         width: r,
@@ -7831,7 +7831,7 @@ class ce {
       } = r, c = this.cachedCanvases.getCanvas("maskCanvas", o, l), u = c.context;
       u.save();
       const f = this.getObject(t, a, r);
-      ai(u, f), u.globalCompositeOperation = "source-in", u.fillStyle = n ? i.getPattern(u, this, Ft(s), yt.FILL, t) : i, u.fillRect(0, 0, o, l), u.restore(), s.save(), s.transform(...h), s.scale(1, -1), Ne(s, c.canvas, 0, 0, o, l, 0, -1, 1, 1), this.dependencyTracker?.recordBBox(t, s, 0, o, 0, l), s.restore();
+      ai(u, f), u.globalCompositeOperation = "source-in", u.fillStyle = n ? i.getPattern(u, this, Nt(s), yt.FILL, t) : i, u.fillRect(0, 0, o, l), u.restore(), s.save(), s.transform(...h), s.scale(1, -1), Ne(s, c.canvas, 0, 0, o, l, 0, -1, 1, 1), this.dependencyTracker?.recordBBox(t, s, 0, o, 0, l), s.restore();
     }
     this.compose(), this.dependencyTracker?.recordOperation(t);
   }
@@ -7895,7 +7895,7 @@ class ce {
       const h = this.cachedCanvases.getCanvas("inlineImage", s, i).context;
       ri(h, e), a = this.applyTransferMapsToCanvas(h);
     }
-    const o = this._scaleImage(a, Ft(n));
+    const o = this._scaleImage(a, Nt(n));
     n.imageSmoothingEnabled = oi(st(n), e.interpolate), this.dependencyTracker?.resetBBox(t).recordBBox(t, n, 0, s, -i, 0).recordDependencies(t, Mt.imageXObject).recordOperation(t), Ne(n, o.img, 0, 0, o.paintWidth, o.paintHeight, 0, -i, s, i), this.compose(), this.restore(t);
   }
   paintInlineImageXObjectGroup(t, e, s) {
@@ -9125,7 +9125,7 @@ class Et {
       });
     else
       throw new Error('No "textContentSource" parameter specified.');
-    this.#e = this.#l = e, this.#d = s.scale * Ut.pixelRatio, this.#u = s.rotation, this.#r = {
+    this.#e = this.#l = e, this.#d = s.scale * jt.pixelRatio, this.#u = s.rotation, this.#r = {
       div: null,
       properties: null,
       ctx: null
@@ -9167,7 +9167,7 @@ class Et {
     viewport: t,
     onBefore: e = null
   }) {
-    const s = t.scale * Ut.pixelRatio, i = t.rotation;
+    const s = t.scale * jt.pixelRatio, i = t.rotation;
     if (i !== this.#u && (e?.(), this.#u = i, Qt(this.#l, {
       rotation: i
     })), s !== this.#d) {
@@ -9377,7 +9377,7 @@ function Ui(d = {}) {
       standardFontDataUrl: m,
       wasmUrl: y
     }
-  }, Ht = {
+  }, Ft = {
     ownerDocument: R,
     pdfBug: $,
     styleElement: Rt,
@@ -9419,8 +9419,8 @@ function Ui(d = {}) {
         throw new Error("Loading aborted");
       if (h.destroyed)
         throw new Error("Worker was destroyed");
-      const pt = new we(e, tt, h.port), jt = new Ar(pt, t, j, Ht, nt);
-      t._transport = jt, pt.send("Ready", null);
+      const pt = new we(e, tt, h.port), $t = new Ar(pt, t, j, Ft, nt);
+      t._transport = $t, pt.send("Ready", null);
     });
   }).catch(t._capability.reject), t;
 }
@@ -10873,7 +10873,7 @@ class Er {
 }
 class ze extends Er {
   _createSVG(t) {
-    return document.createElementNS($t, t);
+    return document.createElementNS(zt, t);
   }
 }
 const _r = 9, Jt = /* @__PURE__ */ new WeakSet(), Cr = (/* @__PURE__ */ new Date()).getTimezoneOffset() * 60 * 1e3;
@@ -16158,7 +16158,7 @@ class Us extends es {
     return t.updateAll(this), t;
   }
 }
-class Ot extends V {
+class Ut extends V {
   #t = !1;
   #e = null;
   #i = null;
@@ -16235,7 +16235,7 @@ class Ot extends V {
           pageWidth: h,
           pageHeight: c,
           rotation: u,
-          innerMargin: Ot._INNER_MARGIN,
+          innerMargin: Ut._INNER_MARGIN,
           mustSmooth: n,
           areContours: r
         });
@@ -16306,7 +16306,7 @@ class Ot extends V {
     } = this.#i = t;
     this.#t = a instanceof Es, this.description = s;
     let o;
-    this.#t ? o = Ot.getDefaultDrawingOptions() : (o = Ot._defaultDrawnSignatureOptions.clone(), o.updateProperties({
+    this.#t ? o = Ut.getDefaultDrawingOptions() : (o = Ut._defaultDrawnSignatureOptions.clone(), o.updateProperties({
       "stroke-width": a.thickness
     })), this._addOutlines({
       drawOutlines: a,
@@ -16330,7 +16330,7 @@ class Ot extends V {
       },
       rotation: i
     } = this.parent.viewport;
-    return ne.process(t, e, s, i, Ot._INNER_MARGIN);
+    return ne.process(t, e, s, i, Ut._INNER_MARGIN);
   }
   getFromText(t, e) {
     const {
@@ -16340,7 +16340,7 @@ class Ot extends V {
       },
       rotation: n
     } = this.parent.viewport;
-    return ne.extractContoursFromText(t, e, s, i, n, Ot._INNER_MARGIN);
+    return ne.extractContoursFromText(t, e, s, i, n, Ut._INNER_MARGIN);
   }
   getDrawnSignature(t) {
     const {
@@ -16355,7 +16355,7 @@ class Ot extends V {
       pageWidth: e,
       pageHeight: s,
       rotation: i,
-      innerMargin: Ot._INNER_MARGIN,
+      innerMargin: Ut._INNER_MARGIN,
       mustSmooth: !1,
       areContours: !1
     });
@@ -16364,7 +16364,7 @@ class Ot extends V {
     areContours: t,
     thickness: e
   }) {
-    t ? this._drawingOptions = Ot.getDefaultDrawingOptions() : (this._drawingOptions = Ot._defaultDrawnSignatureOptions.clone(), this._drawingOptions.updateProperties({
+    t ? this._drawingOptions = Ut.getDefaultDrawingOptions() : (this._drawingOptions = Ut._defaultDrawnSignatureOptions.clone(), this._drawingOptions.updateProperties({
       "stroke-width": e
     }));
   }
@@ -16632,7 +16632,7 @@ class Wr extends L {
     const {
       width: i,
       height: n
-    } = this.#t, r = new Ut();
+    } = this.#t, r = new jt();
     let a = this.#t, o = i, l = n, h = null;
     if (e) {
       if (i > e || n > e) {
@@ -16692,7 +16692,7 @@ class Wr extends L {
     const [t, e] = this.parentDimensions, {
       width: s,
       height: i
-    } = this, n = new Ut(), r = Math.ceil(s * t * n.sx), a = Math.ceil(i * e * n.sy), o = this.#n;
+    } = this, n = new jt(), r = Math.ceil(s * t * n.sx), a = Math.ceil(i * e * n.sy), o = this.#n;
     if (!o || o.width === r && o.height === a)
       return;
     o.width = r, o.height = a;
@@ -16838,7 +16838,7 @@ class Wr extends L {
     }), null);
   }
 }
-class zt {
+class Gt {
   #t;
   #e = !1;
   #i = null;
@@ -16856,7 +16856,7 @@ class zt {
   #g = -1;
   #c;
   static _initialized = !1;
-  static #p = new Map([ut, Os, Wr, at, Ot].map((t) => [t._editorType, t]));
+  static #p = new Map([ut, Os, Wr, at, Ut].map((t) => [t._editorType, t]));
   constructor({
     uiManager: t,
     pageIndex: e,
@@ -16869,9 +16869,9 @@ class zt {
     viewport: l,
     l10n: h
   }) {
-    const c = [...zt.#p.values()];
-    if (!zt._initialized) {
-      zt._initialized = !0;
+    const c = [...Gt.#p.values()];
+    if (!Gt._initialized) {
+      Gt._initialized = !0;
       for (const u of c)
         u.initialize(h, t);
     }
@@ -16911,7 +16911,7 @@ class zt {
       e.toggle("commentEditing", !0);
     else {
       e.toggle("commentEditing", !1);
-      for (const s of zt.#p.values())
+      for (const s of Gt.#p.values())
         e.toggle(`${s._type}Editing`, t === s._editorType);
     }
     this.div.hidden = !1;
@@ -17034,7 +17034,7 @@ class zt {
     const {
       classList: s
     } = this.div;
-    for (const i of zt.#p.values())
+    for (const i of Gt.#p.values())
       s.remove(`${i._type}Editing`);
     this.disableTextSelection(), this.toggleAnnotationLayerPointerEvents(!0), t?.updateFakeAnnotations(e), this.#o = !1;
   }
@@ -17160,7 +17160,7 @@ class zt {
     return this.#c.getId();
   }
   get #y() {
-    return zt.#p.get(this.#c.getMode());
+    return Gt.#p.get(this.#c.getMode());
   }
   combinedSignal(t) {
     return this.#c.combinedSignal(t);
@@ -17189,7 +17189,7 @@ class zt {
     r && this.add(r);
   }
   async deserialize(t) {
-    return await zt.#p.get(t.annotationType ?? t.annotationEditorType)?.deserialize(t, this, this.#c) || null;
+    return await Gt.#p.get(t.annotationType ?? t.annotationEditorType)?.deserialize(t, this, this.#c) || null;
   }
   createAndAddNewEditor(t, e, s = {}) {
     const i = this.getNextId(), n = this.#C({
@@ -17469,7 +17469,7 @@ globalThis._pdfjsTestingUtils = {
 };
 globalThis.pdfjsLib = {
   AbortException: Xt,
-  AnnotationEditorLayer: zt,
+  AnnotationEditorLayer: Gt,
   AnnotationEditorParamsType: H,
   AnnotationEditorType: B,
   AnnotationEditorUIManager: Yt,
@@ -17502,7 +17502,7 @@ globalThis.pdfjsLib = {
   noContextMenu: It,
   normalizeUnicode: an,
   OPS: Ee,
-  OutputScale: Ut,
+  OutputScale: jt,
   PagesMapper: W,
   PasswordResponses: pi,
   PDFDataRangeTransport: Hi,
@@ -17526,7 +17526,7 @@ globalThis.pdfjsLib = {
   version: vr,
   XfaLayer: yi
 };
-const Vt = globalThis.__HEPH_RUNTIME__.icons;
+const Bt = globalThis.__HEPH_RUNTIME__.icons;
 function Xr({
   pdf: d,
   num: t,
@@ -17695,13 +17695,13 @@ function Qr({
   ), [u, f] = G.useState(), g = l[1] ?? qr, p = u ?? Math.max(0.1, (a.width - 32) / g.width), b = G.useMemo(() => {
     let k = 12;
     return { pages: Array.from({ length: n }, (tt, pt) => {
-      const jt = l[pt + 1] ?? g, Gt = {
+      const $t = l[pt + 1] ?? g, Vt = {
         top: k,
-        width: jt.width * p,
-        height: jt.height * p,
+        width: $t.width * p,
+        height: $t.height * p,
         num: pt + 1
       };
-      return k += Gt.height + 12, Gt;
+      return k += Vt.height + 12, Vt;
     }), height: k };
   }, [l, n, p]), m = b.pages, A = m.findIndex((k) => k.top + k.height > a.top), y = A < 0 ? n - 1 : A, v = m.findIndex((k) => k.top > a.top + a.height), w = m.find(
     (k) => k.top + k.height > a.top + Math.min(a.height / 2, m[y].height / 2)
@@ -17760,11 +17760,11 @@ function Qr({
     const tt = [];
     try {
       for (let pt = 1; pt <= n; pt++) {
-        const jt = await e.getPage(pt);
+        const $t = await e.getPage(pt);
         if (j !== z.current) return;
-        const Gt = await jt.getTextContent().finally(() => jt.cleanup());
+        const Vt = await $t.getTextContent().finally(() => $t.cleanup());
         if (j !== z.current) return;
-        const fe = Gt.items.map((Pt) => "str" in Pt ? Pt.str : "").join("").toLowerCase();
+        const fe = Vt.items.map((Pt) => "str" in Pt ? Pt.str : "").join("").toLowerCase();
         for (let Pt = fe.indexOf(k); Pt >= 0; Pt = fe.indexOf(k, Pt + k.length))
           tt.push({ page: pt, start: Pt, end: Pt + k.length });
       }
@@ -17785,8 +17785,8 @@ function Qr({
     return window.addEventListener("keydown", k, !0), () => window.removeEventListener("keydown", k, !0);
   }, []);
   async function Rt() {
-    const k = window.getSelection(), j = k?.rangeCount ? k.getRangeAt(0) : void 0, pt = j && r.current.contains(j.commonAncestorContainer) ? k.toString().trim() : "", jt = pt && j?.startContainer.parentElement?.closest("[data-page]")?.dataset.page || w, Gt = "@" + t.path + " (p." + jt + ")", fe = pt ? Gt + `
-` + pt : Gt;
+    const k = window.getSelection(), j = k?.rangeCount ? k.getRangeAt(0) : void 0, pt = j && r.current.contains(j.commonAncestorContainer) ? k.toString().trim() : "", $t = pt && j?.startContainer.parentElement?.closest("[data-page]")?.dataset.page || w, Vt = "@" + t.path + " (p." + $t + ")", fe = pt ? Vt + `
+` + pt : Vt;
     Z("");
     function Pt(wt) {
       Z(wt), d.toast.show({ title: wt });
@@ -17799,7 +17799,7 @@ function Qr({
             workspaceId: t.workspaceId,
             threadId: t.threadId
           },
-          title: Gt,
+          title: Vt,
           text: fe
         });
       } catch {
@@ -17816,7 +17816,7 @@ function Qr({
       Pt(i("Could not send to chat", "无法发送到聊天"));
     }
   }
-  const nt = i("Previous page", "上一页"), qt = i("Next page", "下一页"), Ht = i("Find in PDF", "在 PDF 中查找");
+  const nt = i("Previous page", "上一页"), qt = i("Next page", "下一页"), Ft = i("Find in PDF", "在 PDF 中查找");
   return /* @__PURE__ */ F.jsxs(F.Fragment, { children: [
     /* @__PURE__ */ F.jsxs("div", { className: "pdf-tools", role: "toolbar", children: [
       /* @__PURE__ */ F.jsx(
@@ -17825,7 +17825,7 @@ function Qr({
           "aria-label": nt,
           disabled: w === 1,
           onClick: () => P(w - 1),
-          children: /* @__PURE__ */ F.jsx(Vt.ChevronLeft, {})
+          children: /* @__PURE__ */ F.jsx(Bt.ChevronLeft, {})
         }
       ),
       /* @__PURE__ */ F.jsx(
@@ -17851,7 +17851,7 @@ function Qr({
           "aria-label": qt,
           disabled: w === n,
           onClick: () => P(w + 1),
-          children: /* @__PURE__ */ F.jsx(Vt.ChevronRight, {})
+          children: /* @__PURE__ */ F.jsx(Bt.ChevronRight, {})
         }
       ),
       /* @__PURE__ */ F.jsx(
@@ -17859,7 +17859,7 @@ function Qr({
         {
           "aria-label": i("Zoom out", "缩小"),
           onClick: () => f(Math.max(0.1, p / 1.2)),
-          children: /* @__PURE__ */ F.jsx(Vt.Minus, {})
+          children: /* @__PURE__ */ F.jsx(Bt.Minus, {})
         }
       ),
       /* @__PURE__ */ F.jsxs("span", { children: [
@@ -17871,37 +17871,49 @@ function Qr({
         {
           "aria-label": i("Zoom in", "放大"),
           onClick: () => f(Math.min(10, p * 1.2)),
-          children: /* @__PURE__ */ F.jsx(Vt.Plus, {})
+          children: /* @__PURE__ */ F.jsx(Bt.Plus, {})
         }
       ),
       /* @__PURE__ */ F.jsx(
         "button",
         {
+          "aria-label": i("Fit width", "适应宽度"),
+          title: i("Fit width", "适应宽度"),
           "aria-pressed": u === void 0,
           onClick: () => f(void 0),
-          children: i("Fit width", "适应宽度")
+          children: /* @__PURE__ */ F.jsx(Bt.MoveHorizontal, {})
         }
       ),
       /* @__PURE__ */ F.jsx(
         "button",
         {
-          "aria-label": Ht,
+          "aria-label": Ft,
+          title: Ft,
           "aria-pressed": x,
           onClick: () => {
             Q(), U(!x);
           },
-          children: /* @__PURE__ */ F.jsx(Vt.Search, {})
+          children: /* @__PURE__ */ F.jsx(Bt.Search, {})
         }
       ),
-      /* @__PURE__ */ F.jsx("button", { onMouseDown: (k) => k.preventDefault(), onClick: Rt, children: i("Send to chat", "发送到聊天") })
+      /* @__PURE__ */ F.jsx(
+        "button",
+        {
+          "aria-label": i("Send to chat", "发送到聊天"),
+          title: i("Send to chat", "发送到聊天"),
+          onMouseDown: (k) => k.preventDefault(),
+          onClick: Rt,
+          children: /* @__PURE__ */ F.jsx(Bt.MessageSquarePlus, {})
+        }
+      )
     ] }),
     x && /* @__PURE__ */ F.jsxs("div", { className: "pdf-tools", children: [
       /* @__PURE__ */ F.jsx(
         "input",
         {
           type: "search",
-          "aria-label": Ht,
-          placeholder: Ht,
+          "aria-label": Ft,
+          placeholder: Ft,
           autoFocus: !0,
           ref: K,
           onChange: Q,
@@ -17917,7 +17929,7 @@ function Qr({
           disabled: !R.length,
           "aria-label": i("Previous match", "上一个匹配"),
           onClick: () => Tt(-1),
-          children: /* @__PURE__ */ F.jsx(Vt.ChevronLeft, {})
+          children: /* @__PURE__ */ F.jsx(Bt.ChevronLeft, {})
         }
       ),
       /* @__PURE__ */ F.jsx(
@@ -17926,7 +17938,7 @@ function Qr({
           disabled: !R.length,
           "aria-label": i("Next match", "下一个匹配"),
           onClick: () => Tt(1),
-          children: /* @__PURE__ */ F.jsx(Vt.ChevronRight, {})
+          children: /* @__PURE__ */ F.jsx(Bt.ChevronRight, {})
         }
       ),
       /* @__PURE__ */ F.jsx(
@@ -17936,7 +17948,7 @@ function Qr({
           onClick: () => {
             Q(), U(!1);
           },
-          children: /* @__PURE__ */ F.jsx(Vt.X, {})
+          children: /* @__PURE__ */ F.jsx(Bt.X, {})
         }
       )
     ] }),
