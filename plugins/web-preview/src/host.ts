@@ -69,7 +69,7 @@ type Slots = {
     id: string;
     kind: string;
     title: string;
-    titleZh: string;
+    getLabel: () => string;
     patterns: string[];
     keepAlive: boolean;
     customHeader: boolean;
@@ -77,7 +77,12 @@ type Slots = {
     iconMount: (el: HTMLElement) => () => void;
     mount: Mount<Params | undefined>;
   };
-  command: { id: string; label: string; labelZh: string; run: () => void };
+  command: {
+    id: string;
+    label: string;
+    getLabel: () => string;
+    run: () => void;
+  };
 };
 export interface Host {
   ui: { register<K extends keyof Slots>(kind: K, spec: Slots[K]): void };
@@ -102,7 +107,7 @@ export const tr = (ctx: Host, en: string, zh: string) =>
   ctx.workbench.getSnapshot().locale === "zh-CN" ? zh : en;
 export function activeTarget(ctx: Host) {
   const { activeWorkspaceId, activeThreadId } = ctx.workbench.getSnapshot();
-  return activeWorkspaceId
-    ? { workspaceId: activeWorkspaceId, threadId: activeThreadId ?? undefined }
+  return activeWorkspaceId && activeThreadId
+    ? { workspaceId: activeWorkspaceId, threadId: activeThreadId }
     : undefined;
 }

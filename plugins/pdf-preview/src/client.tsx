@@ -9,6 +9,7 @@ export interface Target {
   file: { previewUrl?: string }
 }
 export interface Context {
+  toast: { show(input: { title: string }): void }
   resourceUrl(path: string): string
   workbench: { getSnapshot(): { locale: string } }
   actions: { invoke(name: string, input: unknown): unknown }

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Globe, RotateCw } from "lucide-react";
-import type { Host, Preview } from "./host";
+import { tr, type Host, type Preview } from "./host";
 import { WebPreviewPanel } from "./WebPreviewPanel";
 import "./client.css";
 
@@ -85,7 +85,7 @@ export default function apply(ctx: Host) {
     id: "heph.web-preview.browser",
     kind: "browser",
     title: "Web Preview",
-    titleZh: "网页预览",
+    getLabel: () => tr(ctx, "Web Preview", "网页预览"),
     patterns: ["heph://url/**"],
     keepAlive: true,
     customHeader: true,
@@ -97,7 +97,7 @@ export default function apply(ctx: Host) {
   ctx.ui.register("command", {
     id: "heph.web-preview.open",
     label: "Open Web Preview…",
-    labelZh: "打开网页预览…",
+    getLabel: () => tr(ctx, "Open Web Preview…", "打开网页预览…"),
     run: () => ctx.inspector.openTab("browser"),
   });
 }

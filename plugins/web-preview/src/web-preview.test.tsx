@@ -109,14 +109,14 @@ it("handles inspector updates, manual history and IME in web mode", () => {
     <WebPreviewPanel
       ctx={ctx}
       params={{
-        uri: "heph://url/" + encodeURIComponent("http://localhost:3000"),
+        uri: "heph://url/" + encodeURIComponent("http://localhost:3001"),
       }}
     />,
   );
   const frame = () => screen.getByTitle("Web Preview") as HTMLIFrameElement;
-  expect(frame().src).toBe("http://localhost:3000/");
+  expect(frame().src).toBe("http://localhost:3001/");
   expect(frame().getAttribute("sandbox")).toBe(
-    "allow-scripts allow-forms allow-popups allow-same-origin",
+    "allow-scripts allow-forms allow-popups",
   );
   const input = screen.getByLabelText("URL");
   fireEvent.change(input, { target: { value: "example.org" } });
@@ -126,11 +126,11 @@ it("handles inspector updates, manual history and IME in web mode", () => {
     { key: "Process" },
   ])
     fireEvent.keyDown(input, key);
-  expect(frame().src).toBe("http://localhost:3000/");
+  expect(frame().src).toBe("http://localhost:3001/");
   fireEvent.keyDown(input, { key: "Enter" });
   expect(frame().src).toBe("https://example.org/");
   fireEvent.click(screen.getByTitle("Back"));
-  expect(frame().src).toBe("http://localhost:3000/");
+  expect(frame().src).toBe("http://localhost:3001/");
   ctx.inspector.getState.mockReturnValue({
     tabId: "browser",
     params: { url: "localhost:1234" },
@@ -244,7 +244,10 @@ it.each(["attach", "missing", "refused"])(
   "reviews and routes selection for %s",
   async (mode) => {
     const { ctx, view } = desktop();
-    if (mode === "missing") ctx.actions.invoke.mockResolvedValueOnce(undefined);
+    if (mode === "missing")
+      ctx.actions.invoke
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce({ inserted: true });
     if (mode === "refused")
       ctx.actions.invoke.mockResolvedValueOnce({ attached: false });
     await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
@@ -304,4 +307,61 @@ it("hides the native view for an overlapping dialog and restores it on close", a
   await waitFor(() => expect(view.setVisible).toHaveBeenLastCalledWith(true));
   panel.unmount();
   expect(view.setVisible).toHaveBeenLastCalledWith(false);
+});
+it("reads both SDK labels from the current locale", () => {
+  const ctx = host();
+  apply(ctx);
+  const labels = () =>
+    ctx.ui.register.mock.calls.slice(1).map(([, spec]) => spec.getLabel());
+  expect(labels()).toEqual(["Web Preview", "Open Web Preview…"]);
+  const snapshot = ctx.workbench.getSnapshot();
+  ctx.workbench.getSnapshot = () => ({ ...snapshot, locale: "zh-CN" });
+  expect(labels()).toEqual(["网页预览", "打开网页预览…"]);
+});
+it("blocks the workbench origin with a localized hint", () => {
+  const ctx = host();
+  const snapshot = ctx.workbench.getSnapshot();
+  ctx.workbench.getSnapshot = () => ({ ...snapshot, locale: "zh-CN" });
+  const url = location.origin + "/api/example?x=1";
+  expect(normalize(url)).toBe("");
+  render(<WebPreviewPanel ctx={ctx} params={{ url }} />);
+  expect(document.querySelector("iframe")).toBeNull();
+  expect(ctx.toast.show).toHaveBeenCalledWith({
+    title: "工作台无法预览与自身同源的网址",
+  });
+});
+it.each([
+  "workspace",
+  "thread",
+  "missing",
+  "undefined",
+  "refusal",
+  "during fallback",
+])("keeps selection on %s", async (mode) => {
+  const { ctx, view } = desktop();
+  const snapshot = ctx.workbench.getSnapshot();
+  ctx.workbench.getSnapshot = () => snapshot;
+  if (mode === "missing") snapshot.activeThreadId = "";
+  await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
+  fireEvent.click(screen.getByTitle("Pick element"));
+  await screen.findByText("<Save>");
+  if (mode === "workspace") snapshot.activeWorkspaceId = "other";
+  if (mode === "thread") snapshot.activeThreadId = "other";
+  ctx.actions.invoke
+    .mockImplementationOnce(async () => {
+      if (mode === "during fallback") snapshot.activeThreadId = "other";
+    })
+    .mockResolvedValueOnce(
+      mode === "refusal" ? { inserted: false } : undefined,
+    );
+  fireEvent.click(screen.getByText("Attach to chat"));
+  await waitFor(() => expect(ctx.toast.show).toHaveBeenCalled());
+  expect(ctx.actions.invoke).toHaveBeenCalledTimes(
+    mode === "during fallback"
+      ? 1
+      : ["undefined", "refusal"].includes(mode)
+        ? 2
+        : 0,
+  );
+  expect(screen.getByText("Dismiss")).toBeTruthy();
 });

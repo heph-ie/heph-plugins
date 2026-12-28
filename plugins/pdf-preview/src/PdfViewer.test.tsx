@@ -8,7 +8,7 @@ import {
   waitFor,
 } from "@testing-library/react"
 import apply from "./client"
-import { PdfViewer } from "./PdfViewer"
+import { PdfViewer, pdfAssets } from "./PdfViewer"
 
 const mock = vi.hoisted(() => ({
   load: vi.fn(),
@@ -45,6 +45,7 @@ const target = {
   file: { previewUrl: "/file" },
 }
 const ctx = {
+  toast: { show: vi.fn() },
   actions: { invoke: vi.fn() },
   resourceUrl: (s: string) => "https://local.test" + s,
   workbench: { getSnapshot: () => ({ locale: "en" }) },
@@ -172,7 +173,11 @@ it.each(["attached", "undefined", "throws"])(
     selection.selectAllChildren(screen.getByText("你好 1"))
     const invoke = ctx.actions.invoke
     if (mode === "throws") invoke.mockRejectedValueOnce(new Error())
-    else invoke.mockResolvedValueOnce(mode === "attached" ? true : undefined)
+    else
+      invoke.mockResolvedValueOnce(
+        mode === "attached" ? { attached: true } : undefined,
+      )
+    invoke.mockResolvedValue({ inserted: true })
     click("Send to chat")
     const title = "@copy.pdf (p.1)",
       text = title + "\n你好 1"
@@ -216,14 +221,20 @@ it("prompts in Chinese and ignores password composition", () => {
   expect(submit).toHaveBeenCalledWith("秘密")
 })
 
-it("shows explicit composer refusal without inserting into a different thread", async () => {
-  await show()
-  window.getSelection()!.selectAllChildren(screen.getByText("你好 1"))
-  ctx.actions.invoke.mockResolvedValueOnce({ attached: false })
-  click("Send to chat")
-  await screen.findByText("Could not attach to this chat")
-  expect(ctx.actions.invoke).toHaveBeenCalledTimes(1)
-})
+it.each([{ attached: false }, true, {}])(
+  "reports unconfirmed attachment %j without inserting into a different thread",
+  async (result) => {
+    await show()
+    window.getSelection()!.selectAllChildren(screen.getByText("你好 1"))
+    ctx.actions.invoke.mockResolvedValueOnce(result)
+    click("Send to chat")
+    await screen.findByText("Could not attach to this chat")
+    expect(ctx.toast.show).toHaveBeenCalledWith({
+      title: "Could not attach to this chat",
+    })
+    expect(ctx.actions.invoke).toHaveBeenCalledTimes(1)
+  },
+)
 it("shows a readable document failure", async () => {
   mock.load.mockReturnValue({
     promise: Promise.reject(new Error("bad file")),
@@ -232,3 +243,53 @@ it("shows a readable document failure", async () => {
   render(<PdfViewer ctx={ctx} target={target} />)
   await screen.findByText("Could not open PDF")
 })
+it.each(["https://daemon.test", window.location.origin])(
+  "authenticates PDF assets on %s",
+  async (origin) => {
+    const resourceUrl = vi.fn((path: string) => origin + path + "?token=a%2Bb")
+    const root = "/api/client-plugins/pdf/dist/"
+    const { workerSrc, options } = pdfAssets(
+      { ...ctx, resourceUrl },
+      origin + root + "client.js?token=old",
+    )
+    expect(resourceUrl.mock.calls.flat()).toEqual(
+      ["pdf.worker.min.mjs", "cmaps/", "standard_fonts/", "wasm/"].map(
+        (name) => root + name,
+      ),
+    )
+    expect(workerSrc).toBe(origin + root + "pdf.worker.min.mjs?token=a%2Bb")
+    if (!options.CMapReaderFactory)
+      throw Error("Missing authenticated factories")
+    const request = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => new Response(new Uint8Array([1])))
+    try {
+      await new options.CMapReaderFactory().fetch({ name: "Adobe" })
+      await new options.StandardFontDataFactory().fetch({
+        filename: "font.ttf",
+      })
+      await new options.WasmFactory().fetch({ filename: "codec.wasm" })
+      expect(request.mock.calls.flat()).toEqual(
+        ["cmaps/Adobe.bcmap", "standard_fonts/font.ttf", "wasm/codec.wasm"].map(
+          (path) => origin + root + path + "?token=a%2Bb",
+        ),
+      )
+    } finally {
+      request.mockRestore()
+    }
+  },
+)
+it.each([undefined, false, { inserted: false }, true])(
+  "reports unconfirmed insertion %j",
+  async (result) => {
+    await show()
+    window.getSelection()!.removeAllRanges()
+    ctx.actions.invoke.mockResolvedValueOnce(result)
+    click("Send to chat")
+    await waitFor(() =>
+      expect(ctx.toast.show).toHaveBeenCalledWith({
+        title: "No active chat composer",
+      }),
+    )
+  },
+)

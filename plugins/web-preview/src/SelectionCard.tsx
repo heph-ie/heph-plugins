@@ -27,8 +27,25 @@ export function SelectionCard({
     show(url);
     return () => URL.revokeObjectURL(url);
   }, [s]);
+  function matchesTarget() {
+    const now = activeTarget(ctx);
+    if (
+      target?.threadId &&
+      now?.workspaceId === target.workspaceId &&
+      now.threadId === target.threadId
+    )
+      return true;
+    ctx.toast.show({
+      title: tr(
+        ctx,
+        "Select the original chat before attaching",
+        "请先切回选择元素时的对话",
+      ),
+    });
+    return false;
+  }
   async function attach() {
-    if (busy) return;
+    if (busy || !matchesTarget()) return;
     lock(true);
     const text = formatSelection(s, note);
     const files = s.screenshot
@@ -52,22 +69,25 @@ export function SelectionCard({
           throw e;
       }
       if (result === undefined) {
-        const now = activeTarget(ctx);
+        if (!matchesTarget()) return;
+        const fallback = await ctx.actions.invoke("composer.insertText", {
+          text,
+        });
         if (
-          now?.workspaceId !== target?.workspaceId ||
-          now?.threadId !== target?.threadId
+          !fallback ||
+          typeof fallback !== "object" ||
+          !("inserted" in fallback) ||
+          fallback.inserted !== true
         )
           throw Error();
-        result = await ctx.actions.invoke("composer.insertText", { text });
-      }
-      if (
-        result === false ||
-        (result &&
-          typeof result === "object" &&
-          "attached" in result &&
-          result.attached === false)
-      )
+      } else if (
+        !result ||
+        typeof result !== "object" ||
+        !("attached" in result) ||
+        result.attached !== true
+      ) {
         throw Error();
+      }
       dismiss();
     } catch {
       ctx.toast.show({

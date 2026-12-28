@@ -7,12 +7,12 @@ const F = globalThis.__HEPH_RUNTIME__.jsxRuntime, Yi = globalThis.__HEPH_RUNTIME
   ANNOTATIONS_DISABLE: 64,
   IS_EDITING: 128,
   OPLIST: 256
-}, Vt = {
+}, Wt = {
   DISABLE: 0,
   ENABLE: 1,
   ENABLE_FORMS: 2,
   ENABLE_STORAGE: 3
-}, ve = "pdfjs_internal_editor_", B = {
+}, Se = "pdfjs_internal_editor_", B = {
   DISABLE: -1,
   NONE: 0,
   FREETEXT: 3,
@@ -55,7 +55,7 @@ const F = globalThis.__HEPH_RUNTIME__.jsxRuntime, Yi = globalThis.__HEPH_RUNTIME
   INVISIBLE: 3,
   FILL_STROKE_MASK: 3,
   ADD_TO_PATH_FLAG: 4
-}, Ue = {
+}, He = {
   GRAYSCALE_1BPP: 1,
   RGB_24BPP: 2,
   RGBA_32BPP: 3
@@ -86,7 +86,7 @@ const F = globalThis.__HEPH_RUNTIME__.jsxRuntime, Yi = globalThis.__HEPH_RUNTIME
   WATERMARK: 24,
   THREED: 25,
   REDACT: 26
-}, ee = {
+}, se = {
   SOLID: 1,
   DASHED: 2,
   BEVELED: 3,
@@ -96,7 +96,7 @@ const F = globalThis.__HEPH_RUNTIME__.jsxRuntime, Yi = globalThis.__HEPH_RUNTIME
   ERRORS: 0,
   WARNINGS: 1,
   INFOS: 5
-}, Se = {
+}, Ee = {
   dependency: 1,
   setLineWidth: 2,
   setLineCap: 3,
@@ -188,7 +188,7 @@ const F = globalThis.__HEPH_RUNTIME__.jsxRuntime, Yi = globalThis.__HEPH_RUNTIME
   setStrokeTransparent: 92,
   setFillTransparent: 93,
   rawFillPath: 94
-}, fe = {
+}, pe = {
   moveTo: 0,
   lineTo: 1,
   curveTo: 2,
@@ -252,38 +252,38 @@ function O(d, t, e, s = !1) {
     writable: !1
   }), e;
 }
-const Jt = (function() {
+const Zt = (function() {
   function t(e, s) {
     this.message = e, this.name = s;
   }
   return t.prototype = new Error(), t.constructor = t, t;
 })();
-class Hs extends Jt {
+class Hs extends Zt {
   constructor(t, e) {
     super(t, "PasswordException"), this.code = e;
   }
 }
-class is extends Jt {
+class is extends Zt {
   constructor(t, e) {
     super(t, "UnknownErrorException"), this.details = e;
   }
 }
-class us extends Jt {
+class us extends Zt {
   constructor(t) {
     super(t, "InvalidPDFException");
   }
 }
-class je extends Jt {
+class je extends Zt {
   constructor(t, e, s) {
     super(t, "ResponseException"), this.status = e, this.missing = s;
   }
 }
-class Zi extends Jt {
+class Zi extends Zt {
   constructor(t) {
     super(t, "FormatError");
   }
 }
-class Wt extends Jt {
+class Xt extends Zt {
   constructor(t) {
     super(t, "AbortException");
   }
@@ -458,7 +458,7 @@ function bi() {
   const d = new Uint8Array(32);
   return crypto.getRandomValues(d), tn(d);
 }
-const ne = "pdfjs_internal_id_";
+const re = "pdfjs_internal_id_";
 function on(d, t, e) {
   if (!Array.isArray(e) || e.length < 2)
     return !1;
@@ -501,7 +501,7 @@ function bt(d, t, e) {
 typeof Math.sumPrecise != "function" && (Math.sumPrecise = function(d) {
   return d.reduce((t, e) => t + e, 0);
 });
-class Ee {
+class _e {
   static textContent(t) {
     const e = [], s = {
       items: e,
@@ -514,7 +514,7 @@ class Ee {
       const a = n.name;
       if (a === "#text")
         r = n.value;
-      else if (Ee.shouldBuildText(a))
+      else if (_e.shouldBuildText(a))
         n?.attributes?.textContent ? r = n.attributes.textContent : n.value && (r = n.value);
       else return;
       if (r !== null && e.push({
@@ -629,7 +629,7 @@ class yi {
     if (i.children.length === 0) {
       if (i.value) {
         const c = document.createTextNode(i.value);
-        r.append(c), a && Ee.shouldBuildText(i.name) && l.push(c);
+        r.append(c), a && _e.shouldBuildText(i.name) && l.push(c);
       }
       return {
         textDivs: l
@@ -664,7 +664,7 @@ class yi {
         h.push([g, -1, b]);
       else if (g.value) {
         const m = document.createTextNode(g.value);
-        a && Ee.shouldBuildText(p) && l.push(m), b.append(m);
+        a && _e.shouldBuildText(p) && l.push(m), b.append(m);
       }
     }
     for (const c of o.querySelectorAll(".xfaNonInteractive input, .xfaNonInteractive textarea"))
@@ -678,14 +678,14 @@ class yi {
     t.div.style.transform = e, t.div.hidden = !1;
   }
 }
-const jt = "http://www.w3.org/2000/svg";
-class de {
+const $t = "http://www.w3.org/2000/svg";
+class ue {
   static CSS = 96;
   static PDF = 72;
   static PDF_TO_CSS_UNITS = this.CSS / this.PDF;
 }
-async function Ce(d, t = "text") {
-  if (ye(d, document.baseURI)) {
+async function xe(d, t = "text") {
+  if (Ae(d, document.baseURI)) {
     const e = await fetch(d);
     if (!e.ok)
       throw new Error(e.statusText);
@@ -719,7 +719,7 @@ async function Ce(d, t = "text") {
     }, i.send(null);
   });
 }
-class xe {
+class Te {
   constructor({
     viewBox: t,
     userUnit: e,
@@ -768,7 +768,7 @@ class xe {
     offsetY: i = this.offsetY,
     dontFlip: n = !1
   } = {}) {
-    return new xe({
+    return new Te({
       viewBox: this.viewBox.slice(),
       userUnit: this.userUnit,
       scale: t,
@@ -793,7 +793,7 @@ class xe {
     return T.applyInverseTransform(s, this.transform), s;
   }
 }
-class Cs extends Jt {
+class Cs extends Zt {
   constructor(t, e = 0) {
     super(t, "RenderingCancelledException"), this.extraDelay = e;
   }
@@ -894,11 +894,11 @@ class $s {
     return t.join("");
   }
 }
-function ye(d, t) {
+function Ae(d, t) {
   const e = t ? URL.parse(d, t) : URL.parse(d);
   return e?.protocol === "http:" || e?.protocol === "https:";
 }
-function Dt(d) {
+function It(d) {
   d.preventDefault();
 }
 function rt(d) {
@@ -944,14 +944,14 @@ function dn(d, {
     width: s,
     height: i
   } = d.attributes.style, n = [0, 0, parseInt(s), parseInt(i)];
-  return new xe({
+  return new Te({
     viewBox: n,
     userUnit: 1,
     scale: t,
     rotation: e
   });
 }
-function Te(d) {
+function Pe(d) {
   if (d.startsWith("#")) {
     const t = parseInt(d.slice(1), 16);
     return [(t & 16711680) >> 16, (t & 65280) >> 8, t & 255];
@@ -964,7 +964,7 @@ function un(d) {
   for (const e of d.keys()) {
     t.style.color = e;
     const s = window.getComputedStyle(t).color;
-    d.set(e, Te(s));
+    d.set(e, Pe(s));
   }
   t.remove();
 }
@@ -979,7 +979,7 @@ function st(d) {
   } = d.getTransform();
   return [t, e, s, i, n, r];
 }
-function Rt(d) {
+function Ft(d) {
   const {
     a: t,
     b: e,
@@ -990,8 +990,8 @@ function Rt(d) {
   } = d.getTransform().invertSelf();
   return [t, e, s, i, n, r];
 }
-function Kt(d, t, e = !1, s = !0) {
-  if (t instanceof xe) {
+function Qt(d, t, e = !1, s = !0) {
+  if (t instanceof Te) {
     const {
       pageWidth: i,
       pageHeight: n
@@ -1002,11 +1002,11 @@ function Kt(d, t, e = !1, s = !0) {
   }
   s && d.setAttribute("data-main-rotation", t.rotation);
 }
-class Bt {
+class Ut {
   constructor() {
     const {
       pixelRatio: t
-    } = Bt;
+    } = Ut;
     this.sx = t, this.sy = t;
   }
   get scaled() {
@@ -1017,7 +1017,7 @@ class Bt {
   }
   limitCanvas(t, e, s, i, n = -1) {
     let r = 1 / 0, a = 1 / 0, o = 1 / 0;
-    s = Bt.capPixels(s, n), s > 0 && (r = Math.sqrt(s / (t * e))), i !== -1 && (a = i / t, o = i / e);
+    s = Ut.capPixels(s, n), s > 0 && (r = Math.sqrt(s / (t * e))), i !== -1 && (a = i / t, o = i / e);
     const l = Math.min(r, a, o);
     return this.sx > l || this.sy > l ? (this.sx = l, this.sy = l, !0) : !1;
   }
@@ -1049,7 +1049,7 @@ class pn {
     const {
       color: s
     } = window.getComputedStyle(t);
-    return t.remove(), O(this, "commentForegroundColor", Te(s));
+    return t.remove(), O(this, "commentForegroundColor", Pe(s));
   }
 }
 function gn(d, t, e, s) {
@@ -1163,19 +1163,19 @@ function wi(d) {
     return t;
   for (let e = 0, s = d.length; e < s; )
     switch (d[e++]) {
-      case fe.moveTo:
+      case pe.moveTo:
         t.moveTo(d[e++], d[e++]);
         break;
-      case fe.lineTo:
+      case pe.lineTo:
         t.lineTo(d[e++], d[e++]);
         break;
-      case fe.curveTo:
+      case pe.curveTo:
         t.bezierCurveTo(d[e++], d[e++], d[e++], d[e++], d[e++], d[e++]);
         break;
-      case fe.quadraticCurveTo:
+      case pe.quadraticCurveTo:
         t.quadraticCurveTo(d[e++], d[e++], d[e++], d[e++]);
         break;
-      case fe.closePath:
+      case pe.closePath:
         t.closePath();
         break;
       default:
@@ -1264,7 +1264,7 @@ class W {
     return W.#e.subarray(0, this.pagesNumber);
   }
 }
-class we {
+class ve {
   #t = null;
   #e = null;
   #i;
@@ -1275,7 +1275,7 @@ class we {
   #o = null;
   static #h = null;
   constructor(t) {
-    this.#i = t, we.#h ||= Object.freeze({
+    this.#i = t, ve.#h ||= Object.freeze({
       freetext: "pdfjs-editor-remove-freetext-button",
       highlight: "pdfjs-editor-remove-highlight-button",
       ink: "pdfjs-editor-remove-ink-button",
@@ -1287,9 +1287,9 @@ class we {
     const t = this.#t = document.createElement("div");
     t.classList.add("editToolbar", "hidden"), t.setAttribute("role", "toolbar");
     const e = this.#i._uiManager._signal;
-    e instanceof AbortSignal && !e.aborted && (t.addEventListener("contextmenu", Dt, {
+    e instanceof AbortSignal && !e.aborted && (t.addEventListener("contextmenu", It, {
       signal: e
-    }), t.addEventListener("pointerdown", we.#l, {
+    }), t.addEventListener("pointerdown", ve.#l, {
       signal: e
     }));
     const s = this.#s = document.createElement("div");
@@ -1323,7 +1323,7 @@ class we {
     }), t.addEventListener("focusout", this.#d.bind(this), {
       capture: !0,
       signal: e
-    }), t.addEventListener("contextmenu", Dt, {
+    }), t.addEventListener("contextmenu", It, {
       signal: e
     }), !0);
   }
@@ -1338,7 +1338,7 @@ class we {
       editorType: t,
       _uiManager: e
     } = this.#i, s = document.createElement("button");
-    s.classList.add("basic", "deleteButton"), s.tabIndex = 0, s.setAttribute("data-l10n-id", we.#h[t]), this.#f(s) && s.addEventListener("click", (i) => {
+    s.classList.add("basic", "deleteButton"), s.tabIndex = 0, s.setAttribute("data-l10n-id", ve.#h[t]), this.#f(s) && s.addEventListener("click", (i) => {
       e.delete();
     }, {
       signal: e._signal
@@ -1419,7 +1419,7 @@ class bn {
     const t = this.#e = document.createElement("div");
     t.className = "editToolbar", t.setAttribute("role", "toolbar");
     const e = this.#i._signal;
-    e instanceof AbortSignal && !e.aborted && t.addEventListener("contextmenu", Dt, {
+    e instanceof AbortSignal && !e.aborted && t.addEventListener("contextmenu", It, {
       signal: e
     });
     const s = this.#t = document.createElement("div");
@@ -1459,7 +1459,7 @@ class bn {
     const r = document.createElement("span");
     n.append(r), r.className = "visuallyHidden", r.setAttribute("data-l10n-id", s);
     const a = this.#i._signal;
-    a instanceof AbortSignal && !a.aborted && (n.addEventListener("contextmenu", Dt, {
+    a instanceof AbortSignal && !a.aborted && (n.addEventListener("contextmenu", It, {
       signal: a
     }), n.addEventListener("click", i, {
       signal: a
@@ -1515,7 +1515,7 @@ class X {
 class yn {
   #t = 0;
   get id() {
-    return `${ve}${this.#t++}`;
+    return `${Se}${this.#t++}`;
   }
 }
 class Ts {
@@ -1545,7 +1545,7 @@ class Ts {
         isSvg: !1
       };
       let i;
-      if (typeof e == "string" ? (s.url = e, i = await Ce(e, "blob")) : e instanceof File ? i = s.file = e : e instanceof Blob && (i = e), i.type === "image/svg+xml") {
+      if (typeof e == "string" ? (s.url = e, i = await xe(e, "blob")) : e instanceof File ? i = s.file = e : e instanceof Blob && (i = e), i.type === "image/svg+xml") {
         const n = Ts._isSVGFittingCanvas, r = new FileReader(), a = new Image(), o = new Promise((l, h) => {
           a.onload = () => {
             s.bitmap = a, s.isSvg = !0, l();
@@ -1707,7 +1707,7 @@ class An {
     this.#t = null;
   }
 }
-class Pe {
+class ke {
   constructor(t) {
     this.buffer = [], this.callbacks = /* @__PURE__ */ new Map(), this.allKeys = /* @__PURE__ */ new Set();
     const {
@@ -1754,7 +1754,7 @@ class Ps {
     return un(t), O(this, "_colors", t);
   }
   convert(t) {
-    const e = Te(t);
+    const e = Pe(t);
     if (!window.matchMedia("(forced-colors: active)").matches)
       return e;
     for (const [s, i] of this._colors)
@@ -1767,7 +1767,7 @@ class Ps {
     return e ? T.makeHexColor(...e) : t;
   }
 }
-class Xt {
+class Yt {
   #t = new AbortController();
   #e = null;
   #i = null;
@@ -1828,7 +1828,7 @@ class Xt {
   static TRANSLATE_SMALL = 1;
   static TRANSLATE_BIG = 10;
   static get _keyboardManager() {
-    const t = Xt.prototype, e = (r) => r.#V.contains(document.activeElement) && document.activeElement.tagName !== "BUTTON" && r.hasSomethingToControl(), s = (r, {
+    const t = Yt.prototype, e = (r) => r.#V.contains(document.activeElement) && document.activeElement.tagName !== "BUTTON" && r.hasSomethingToControl(), s = (r, {
       target: a
     }) => {
       if (a instanceof HTMLInputElement) {
@@ -1839,7 +1839,7 @@ class Xt {
       }
       return !0;
     }, i = this.TRANSLATE_SMALL, n = this.TRANSLATE_BIG;
-    return O(this, "_keyboardManager", new Pe([[["ctrl+a", "mac+meta+a"], t.selectAll, {
+    return O(this, "_keyboardManager", new ke([[["ctrl+a", "mac+meta+a"], t.selectAll, {
       checker: s
     }], [["ctrl+z", "mac+meta+z"], t.undo, {
       checker: s
@@ -1908,7 +1908,7 @@ class Xt {
       capture: !0,
       signal: m
     }), this.#at(), this.#ut(), this.#et(), this.#n = o.annotationStorage, this.#C = o.filterFactory, this.#j = l, this.#T = h || null, this.#b = c, this.#A = u, this.#y = f, this.#G = g || null, this.viewParameters = {
-      realScale: de.PDF_TO_CSS_UNITS,
+      realScale: ue.PDF_TO_CSS_UNITS,
       rotation: 0
     }, this.isShiftKeyDown = !1, this._editorUndoBar = p || null, this._supportsPinchToZoom = b !== !1, n?.setSidebarUiManager(this);
   }
@@ -2106,7 +2106,7 @@ class Xt {
   onScaleChanging({
     scale: t
   }) {
-    this.commitOrRemove(), this.viewParameters.realScale = t * de.PDF_TO_CSS_UNITS;
+    this.commitOrRemove(), this.viewParameters.realScale = t * ue.PDF_TO_CSS_UNITS;
     for (const e of this.#p)
       e.onScaleChanging();
     this.#d?.onScaleChanging();
@@ -2179,7 +2179,7 @@ class Xt {
   getAndRemoveDataFromAnnotationStorage(t) {
     if (!this.#n)
       return null;
-    const e = `${ve}${t}`, s = this.#n.getRawValue(e);
+    const e = `${Se}${t}`, s = this.#n.getRawValue(e);
     return s && this.#n.remove(e), s;
   }
   addToAnnotationStorage(t) {
@@ -2396,7 +2396,7 @@ class Xt {
     }
   }
   keydown(t) {
-    !this.isShiftKeyDown && t.key === "Shift" && (this.isShiftKeyDown = !0), this.#x !== B.NONE && !this.isEditorHandlingKeyboard && Xt._keyboardManager.exec(this, t);
+    !this.isShiftKeyDown && t.key === "Shift" && (this.isShiftKeyDown = !0), this.#x !== B.NONE && !this.isEditorHandlingKeyboard && Yt._keyboardManager.exec(this, t);
   }
   keyup(t) {
     this.isShiftKeyDown && t.key === "Shift" && (this.isShiftKeyDown = !1, this.#w && (this.#w = !1, this.#q("main_toolbar")));
@@ -2936,7 +2936,7 @@ class Xt {
     (this.#F ||= /* @__PURE__ */ new Map()).set(t, e);
   }
 }
-class Ot {
+class Bt {
   #t = null;
   #e = !1;
   #i = null;
@@ -2952,7 +2952,7 @@ class Ot {
   static #f = null;
   static _l10n = null;
   constructor(t) {
-    this.#h = t, this.#d = t._uiManager.useNewAltTextFlow, Ot.#f ||= Object.freeze({
+    this.#h = t, this.#d = t._uiManager.useNewAltTextFlow, Bt.#f ||= Object.freeze({
       added: "pdfjs-editor-new-alt-text-added-button",
       "added-label": "pdfjs-editor-new-alt-text-added-button-label",
       missing: "pdfjs-editor-new-alt-text-missing-button",
@@ -2962,15 +2962,15 @@ class Ot {
     });
   }
   static initialize(t) {
-    Ot._l10n ??= t;
+    Bt._l10n ??= t;
   }
   async render() {
     const t = this.#i = document.createElement("button");
     t.className = "altText", t.tabIndex = "0";
     const e = this.#s = document.createElement("span");
-    t.append(e), this.#d ? (t.classList.add("new"), t.setAttribute("data-l10n-id", Ot.#f.missing), e.setAttribute("data-l10n-id", Ot.#f["missing-label"])) : (t.setAttribute("data-l10n-id", "pdfjs-editor-alt-text-button"), e.setAttribute("data-l10n-id", "pdfjs-editor-alt-text-button-label"));
+    t.append(e), this.#d ? (t.classList.add("new"), t.setAttribute("data-l10n-id", Bt.#f.missing), e.setAttribute("data-l10n-id", Bt.#f["missing-label"])) : (t.setAttribute("data-l10n-id", "pdfjs-editor-alt-text-button"), e.setAttribute("data-l10n-id", "pdfjs-editor-alt-text-button-label"));
     const s = this.#h._uiManager._signal;
-    t.addEventListener("contextmenu", Dt, {
+    t.addEventListener("contextmenu", It, {
       signal: s
     }), t.addEventListener("pointerdown", (n) => n.stopPropagation(), {
       signal: s
@@ -3010,7 +3010,7 @@ class Ot {
     return this.#l;
   }
   async setGuessedText(t) {
-    this.#t === null && (this.#l = t, this.#u = await Ot._l10n.get("pdfjs-editor-new-alt-text-generated-alt-text-with-disclaimer", {
+    this.#t === null && (this.#l = t, this.#u = await Bt._l10n.get("pdfjs-editor-new-alt-text-generated-alt-text-with-disclaimer", {
       generatedAltText: t
     }), this.#g());
   }
@@ -3068,7 +3068,7 @@ class Ot {
     if (!t)
       return;
     if (this.#d) {
-      if (t.classList.toggle("done", !!this.#t), t.setAttribute("data-l10n-id", Ot.#f[this.#m]), this.#s?.setAttribute("data-l10n-id", Ot.#f[`${this.#m}-label`]), !this.#t) {
+      if (t.classList.toggle("done", !!this.#t), t.setAttribute("data-l10n-id", Bt.#f[this.#m]), this.#s?.setAttribute("data-l10n-id", Bt.#f[`${this.#m}-label`]), !this.#t) {
         this.#a?.remove();
         return;
       }
@@ -3104,7 +3104,7 @@ class Ot {
     this.#e ? e.setAttribute("data-l10n-id", "pdfjs-editor-alt-text-decorative-tooltip") : (e.removeAttribute("data-l10n-id"), e.textContent = this.#t), e.parentNode || t.append(e), this.#h.getElementForAltText()?.setAttribute("aria-describedby", e.id);
   }
 }
-class Me {
+class De {
   #t = null;
   #e = null;
   #i = !1;
@@ -3192,7 +3192,7 @@ class Me {
     const s = this.#s._uiManager._signal;
     if (!(s instanceof AbortSignal) || s.aborted)
       return t;
-    t.addEventListener("contextmenu", Dt, {
+    t.addEventListener("contextmenu", It, {
       signal: s
     }), e && (t.addEventListener("focusin", (n) => {
       this.#s._focusEventsAllowed = !1, rt(n);
@@ -3329,7 +3329,7 @@ class qe {
     });
   }
   get MIN_TOUCH_DISTANCE_TO_PINCH() {
-    return 35 / Bt.pixelRatio;
+    return 35 / Ut.pixelRatio;
   }
   #f(t) {
     if (this.#s?.())
@@ -3448,8 +3448,8 @@ class L {
   static _zIndex = 1;
   static _telemetryTimeout = 1e3;
   static get _resizerKeyboardManager() {
-    const t = L.prototype._resizeWithKeyboard, e = Xt.TRANSLATE_SMALL, s = Xt.TRANSLATE_BIG;
-    return O(this, "_resizerKeyboardManager", new Pe([[["ArrowLeft", "mac+ArrowLeft"], t, {
+    const t = L.prototype._resizeWithKeyboard, e = Yt.TRANSLATE_SMALL, s = Yt.TRANSLATE_BIG;
+    return O(this, "_resizerKeyboardManager", new ke([[["ArrowLeft", "mac+ArrowLeft"], t, {
       args: [-e, 0]
     }], [["ctrl+ArrowLeft", "mac+shift+ArrowLeft"], t, {
       args: [-s, 0]
@@ -3771,7 +3771,7 @@ class L {
       const i = document.createElement("div");
       this.#h.append(i), i.classList.add("resizer", s), i.setAttribute("data-resizer-name", s), i.addEventListener("pointerdown", this.#I.bind(this, s), {
         signal: e
-      }), i.addEventListener("contextmenu", Dt, {
+      }), i.addEventListener("contextmenu", It, {
         signal: e
       }), i.tabIndex = -1;
     }
@@ -3795,7 +3795,7 @@ class L {
     }), window.addEventListener("touchmove", rt, {
       passive: !1,
       signal: r
-    }), window.addEventListener("contextmenu", Dt, {
+    }), window.addEventListener("contextmenu", It, {
       signal: r
     }), this.#u = {
       savedX: this.x,
@@ -3904,7 +3904,7 @@ class L {
   async addEditToolbar() {
     if (this._editToolbar || this.#b)
       return this._editToolbar;
-    this._editToolbar = new we(this), this.div.append(this._editToolbar.render());
+    this._editToolbar = new ve(this), this.div.append(this._editToolbar.render());
     const {
       toolbarButtons: t
     } = this;
@@ -3930,7 +3930,7 @@ class L {
     return this.div.getBoundingClientRect();
   }
   createAltText() {
-    return this.#i || (Ot.initialize(L._l10n), this.#i = new Ot(this), this.#t && (this.#i.data = this.#t, this.#t = null)), this.#i;
+    return this.#i || (Bt.initialize(L._l10n), this.#i = new Bt(this), this.#t && (this.#i.data = this.#t, this.#t = null)), this.#i;
   }
   get altTextData() {
     return this.#i?.data;
@@ -3957,7 +3957,7 @@ class L {
     this.#s?.focusButton();
   }
   addCommentButton() {
-    return this.canAddComment ? this.#s ||= new Me(this) : null;
+    return this.canAddComment ? this.#s ||= new De(this) : null;
   }
   addStandaloneCommentButton() {
     if (this._uiManager.hasCommentManager()) {
@@ -3995,14 +3995,14 @@ class L {
     };
   }
   set comment(t) {
-    this.#s ||= new Me(this), typeof t == "object" && t !== null ? this.#s.restoreData(t) : this.#s.data = t, this.hasComment ? (this.removeCommentButtonFromToolbar(), this.addStandaloneCommentButton(), this._uiManager.updateComment(this)) : (this.addCommentButtonInToolbar(), this.removeStandaloneCommentButton(), this._uiManager.removeComment(this));
+    this.#s ||= new De(this), typeof t == "object" && t !== null ? this.#s.restoreData(t) : this.#s.data = t, this.hasComment ? (this.removeCommentButtonFromToolbar(), this.addStandaloneCommentButton(), this._uiManager.updateComment(this)) : (this.addCommentButtonInToolbar(), this.removeStandaloneCommentButton(), this._uiManager.removeComment(this));
   }
   setCommentData({
     comment: t,
     popupRef: e,
     richText: s
   }) {
-    if (!e || (this.#s ||= new Me(this), this.#s.setInitialText(t, s), !this.annotationElementId))
+    if (!e || (this.#s ||= new De(this), this.#s.setInitialText(t, s), !this.annotationElementId))
       return;
     const i = this._uiManager.getAndRemoveDataFromAnnotationStorage(this.annotationElementId);
     i && this.updateFromAnnotationLayer(i);
@@ -4017,7 +4017,7 @@ class L {
     return !!this.#s && !this.#s.isEmpty() && !this.#s.isDeleted();
   }
   async editComment(t) {
-    this.#s ||= new Me(this), this.#s.edit(t);
+    this.#s ||= new De(this), this.#s.edit(t);
   }
   toggleComment(t, e = void 0) {
     this.hasComment && this._uiManager.toggleComment(this, t, e);
@@ -4575,7 +4575,7 @@ class wn extends L {
     return this.serializeDeleted();
   }
 }
-const Xs = 3285377520, Pt = 4294901760, Ft = 65535;
+const Xs = 3285377520, kt = 4294901760, Nt = 65535;
 class Si {
   constructor(t) {
     this.h1 = t ? t & 4294967295 : Xs, this.h2 = t ? t & 4294967295 : Xs;
@@ -4594,22 +4594,22 @@ class Si {
       throw new Error("Invalid data format, must be a string or TypedArray.");
     const i = s >> 2, n = s - i * 4, r = new Uint32Array(e.buffer, 0, i);
     let a = 0, o = 0, l = this.h1, h = this.h2;
-    const c = 3432918353, u = 461845907, f = c & Ft, g = u & Ft;
+    const c = 3432918353, u = 461845907, f = c & Nt, g = u & Nt;
     for (let p = 0; p < i; p++)
-      p & 1 ? (a = r[p], a = a * c & Pt | a * f & Ft, a = a << 15 | a >>> 17, a = a * u & Pt | a * g & Ft, l ^= a, l = l << 13 | l >>> 19, l = l * 5 + 3864292196) : (o = r[p], o = o * c & Pt | o * f & Ft, o = o << 15 | o >>> 17, o = o * u & Pt | o * g & Ft, h ^= o, h = h << 13 | h >>> 19, h = h * 5 + 3864292196);
+      p & 1 ? (a = r[p], a = a * c & kt | a * f & Nt, a = a << 15 | a >>> 17, a = a * u & kt | a * g & Nt, l ^= a, l = l << 13 | l >>> 19, l = l * 5 + 3864292196) : (o = r[p], o = o * c & kt | o * f & Nt, o = o << 15 | o >>> 17, o = o * u & kt | o * g & Nt, h ^= o, h = h << 13 | h >>> 19, h = h * 5 + 3864292196);
     switch (a = 0, n) {
       case 3:
         a ^= e[i * 4 + 2] << 16;
       case 2:
         a ^= e[i * 4 + 1] << 8;
       case 1:
-        a ^= e[i * 4], a = a * c & Pt | a * f & Ft, a = a << 15 | a >>> 17, a = a * u & Pt | a * g & Ft, i & 1 ? l ^= a : h ^= a;
+        a ^= e[i * 4], a = a * c & kt | a * f & Nt, a = a << 15 | a >>> 17, a = a * u & kt | a * g & Nt, i & 1 ? l ^= a : h ^= a;
     }
     this.h1 = l, this.h2 = h;
   }
   hexdigest() {
     let t = this.h1, e = this.h2;
-    return t ^= e >>> 1, t = t * 3981806797 & Pt | t * 36045 & Ft, e = e * 4283543511 & Pt | ((e << 16 | t >>> 16) * 2950163797 & Pt) >>> 16, t ^= e >>> 1, t = t * 444984403 & Pt | t * 60499 & Ft, e = e * 3301882366 & Pt | ((e << 16 | t >>> 16) * 3120437893 & Pt) >>> 16, t ^= e >>> 1, (t >>> 0).toString(16).padStart(8, "0") + (e >>> 0).toString(16).padStart(8, "0");
+    return t ^= e >>> 1, t = t * 3981806797 & kt | t * 36045 & Nt, e = e * 4283543511 & kt | ((e << 16 | t >>> 16) * 2950163797 & kt) >>> 16, t ^= e >>> 1, t = t * 444984403 & kt | t * 60499 & Nt, e = e * 3301882366 & kt | ((e << 16 | t >>> 16) * 3120437893 & kt) >>> 16, t ^= e >>> 1, (t >>> 0).toString(16).padStart(8, "0") + (e >>> 0).toString(16).padStart(8, "0");
   }
 }
 const ms = Object.freeze({
@@ -5048,7 +5048,7 @@ class Sn {
     return this.#t.defaultVMetrics;
   }
 }
-class oe {
+class le {
   #t;
   #e;
   #i;
@@ -5056,13 +5056,13 @@ class oe {
   static write(t) {
     const e = new TextEncoder(), s = {};
     let i = 0;
-    for (const l of oe.strings) {
+    for (const l of le.strings) {
       const h = e.encode(t[l]);
       s[l] = h, i += 4 + h.length;
     }
     const n = new ArrayBuffer(i), r = new Uint8Array(n), a = new DataView(n);
     let o = 0;
-    for (const l of oe.strings) {
+    for (const l of le.strings) {
       const h = s[l], c = h.length;
       a.setUint32(o, c), r.set(h, o + 4), o += 4 + c;
     }
@@ -5072,7 +5072,7 @@ class oe {
     this.#t = t, this.#e = new DataView(this.#t), this.#i = new TextDecoder();
   }
   #s(t) {
-    Y(t < oe.strings.length, "Invalid string index");
+    Y(t < le.strings.length, "Invalid string index");
     let e = 0;
     for (let i = 0; i < t; i++)
       e += this.#e.getUint32(e) + 4;
@@ -5089,7 +5089,7 @@ class oe {
     return this.#s(2);
   }
 }
-class le {
+class he {
   #t;
   #e;
   #i;
@@ -5097,7 +5097,7 @@ class le {
   static write(t) {
     const e = new TextEncoder(), s = {};
     let i = 0;
-    for (const u of le.strings) {
+    for (const u of he.strings) {
       const f = e.encode(t[u]);
       s[u] = f, i += 4 + f.length;
     }
@@ -5107,7 +5107,7 @@ class le {
     const o = new ArrayBuffer(a), l = new Uint8Array(o), h = new DataView(o);
     let c = 0;
     h.setUint8(c++, t.guessFallback ? 1 : 0), h.setUint32(c, 0), c += 4, i = 0;
-    for (const u of le.strings) {
+    for (const u of he.strings) {
       const f = s[u], g = f.length;
       i += 4 + g, h.setUint32(c, g), l.set(f, c + 4), c += 4 + g;
     }
@@ -5120,7 +5120,7 @@ class le {
     return this.#e.getUint8(0) !== 0;
   }
   #s(t) {
-    Y(t < le.strings.length, "Invalid string index");
+    Y(t < he.strings.length, "Invalid string index");
     let e = 5;
     for (let i = 0; i < t; i++)
       e += this.#e.getUint32(e) + 4;
@@ -5299,7 +5299,7 @@ class J {
     if (i === 0)
       return null;
     const n = new Uint8Array(i);
-    return n.set(new Uint8Array(this.#r, t + 4, i)), new oe(n.buffer);
+    return n.set(new Uint8Array(this.#r, t + 4, i)), new le(n.buffer);
   }
   get systemFontInfo() {
     let t = J.#a;
@@ -5309,10 +5309,10 @@ class J {
     if (s === 0)
       return null;
     const i = new Uint8Array(s);
-    return i.set(new Uint8Array(this.#r, t + 4, s)), new le(i.buffer);
+    return i.set(new Uint8Array(this.#r, t + 4, s)), new he(i.buffer);
   }
   static write(t) {
-    const e = t.systemFontInfo ? le.write(t.systemFontInfo) : null, s = t.cssFontInfo ? oe.write(t.cssFontInfo) : null, i = new TextEncoder(), n = {};
+    const e = t.systemFontInfo ? he.write(t.systemFontInfo) : null, s = t.cssFontInfo ? le.write(t.cssFontInfo) : null, i = new TextEncoder(), n = {};
     let r = 0;
     for (const p of J.strings)
       n[p] = i.encode(t[p]), r += 4 + n[p].length;
@@ -5506,7 +5506,7 @@ function Cn(d) {
     return new Uint8Array(d);
   throw new Error("Invalid PDF binary data: either TypedArray, string, or array-like object is expected in the data property.");
 }
-function De(d) {
+function Ie(d) {
   if (typeof d != "string")
     return null;
   if (d.endsWith("/"))
@@ -5552,7 +5552,7 @@ class Pn {
     this.#t.clear();
   }
 }
-const Ie = {
+const Le = {
   DATA: 1,
   ERROR: 2
 }, ot = {
@@ -5568,11 +5568,11 @@ const Ie = {
 function Ys() {
 }
 function vt(d) {
-  if (d instanceof Wt || d instanceof us || d instanceof Hs || d instanceof je || d instanceof is)
+  if (d instanceof Xt || d instanceof us || d instanceof Hs || d instanceof je || d instanceof is)
     return d;
   switch (d instanceof Error || typeof d == "object" && d !== null || q('wrapReason: Expected "reason" to be a (possibly cloned) Error.'), d.name) {
     case "AbortException":
-      return new Wt(d.message);
+      return new Xt(d.message);
     case "InvalidPDFException":
       return new us(d.message);
     case "PasswordException":
@@ -5584,7 +5584,7 @@ function vt(d) {
   }
   return new is(d.message, d.toString());
 }
-class Ae {
+class we {
   #t = new AbortController();
   constructor(t, e, s) {
     this.sourceName = t, this.targetName = e, this.comObj = s, this.callbackId = 1, this.streamId = 1, this.streamSinks = /* @__PURE__ */ Object.create(null), this.streamControllers = /* @__PURE__ */ Object.create(null), this.callbackCapabilities = /* @__PURE__ */ Object.create(null), this.actionHandler = /* @__PURE__ */ Object.create(null), s.addEventListener("message", this.#e.bind(this), {
@@ -5604,9 +5604,9 @@ class Ae {
       const s = t.callbackId, i = this.callbackCapabilities[s];
       if (!i)
         throw new Error(`Cannot resolve callback ${s}`);
-      if (delete this.callbackCapabilities[s], t.callback === Ie.DATA)
+      if (delete this.callbackCapabilities[s], t.callback === Le.DATA)
         i.resolve(t.data);
-      else if (t.callback === Ie.ERROR)
+      else if (t.callback === Le.ERROR)
         i.reject(vt(t.reason));
       else
         throw new Error("Unexpected callback case");
@@ -5621,7 +5621,7 @@ class Ae {
         n.postMessage({
           sourceName: s,
           targetName: i,
-          callback: Ie.DATA,
+          callback: Le.DATA,
           callbackId: t.callbackId,
           data: r
         });
@@ -5629,7 +5629,7 @@ class Ae {
         n.postMessage({
           sourceName: s,
           targetName: i,
-          callback: Ie.ERROR,
+          callback: Le.ERROR,
           callbackId: t.callbackId,
           reason: vt(r)
         });
@@ -5934,7 +5934,7 @@ class Ci {
 }
 class qs extends Ci {
   async _fetch(t) {
-    const e = await Ce(t, this.isCompressed ? "arraybuffer" : "text");
+    const e = await xe(t, this.isCompressed ? "arraybuffer" : "text");
     return e instanceof ArrayBuffer ? new Uint8Array(e) : Xe(e);
   }
 }
@@ -5983,8 +5983,8 @@ class Mn extends xi {
         style: e
       } = t;
       e.visibility = "hidden", e.contain = "strict", e.width = e.height = 0, e.position = "absolute", e.top = e.left = 0, e.zIndex = -1;
-      const s = this.#a.createElementNS(jt, "svg");
-      s.setAttribute("width", 0), s.setAttribute("height", 0), this.#i = this.#a.createElementNS(jt, "defs"), t.append(s), s.append(this.#i), this.#a.body.append(t);
+      const s = this.#a.createElementNS($t, "svg");
+      s.setAttribute("width", 0), s.setAttribute("height", 0), this.#i = this.#a.createElementNS($t, "defs"), t.append(s), s.append(this.#i), this.#a.body.append(t);
     }
     return this.#i;
   }
@@ -6107,31 +6107,31 @@ class Mn extends xi {
     t && this.#r?.size || (this.#i?.parentNode.parentNode.remove(), this.#i = null, this.#e?.clear(), this.#e = null, this.#r?.clear(), this.#r = null, this.#n = 0);
   }
   #f(t) {
-    const e = this.#a.createElementNS(jt, "feColorMatrix");
+    const e = this.#a.createElementNS($t, "feColorMatrix");
     e.setAttribute("type", "matrix"), e.setAttribute("values", "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.3 0.59 0.11 0 0"), t.append(e);
   }
   #m(t) {
-    const e = this.#a.createElementNS(jt, "feColorMatrix");
+    const e = this.#a.createElementNS($t, "feColorMatrix");
     e.setAttribute("type", "matrix"), e.setAttribute("values", "0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0.2126 0.7152 0.0722 0 0 0 0 0 1 0"), t.append(e);
   }
   #g(t) {
-    const e = this.#a.createElementNS(jt, "filter");
+    const e = this.#a.createElementNS($t, "filter");
     return e.setAttribute("color-interpolation-filters", "sRGB"), e.setAttribute("id", t), this.#l.append(e), e;
   }
   #c(t, e, s) {
-    const i = this.#a.createElementNS(jt, e);
+    const i = this.#a.createElementNS($t, e);
     i.setAttribute("type", "discrete"), i.setAttribute("tableValues", s), t.append(i);
   }
   #p(t, e, s, i) {
-    const n = this.#a.createElementNS(jt, "feComponentTransfer");
+    const n = this.#a.createElementNS($t, "feComponentTransfer");
     i.append(n), this.#c(n, "feFuncR", t), this.#c(n, "feFuncG", e), this.#c(n, "feFuncB", s);
   }
   #b(t, e) {
-    const s = this.#a.createElementNS(jt, "feComponentTransfer");
+    const s = this.#a.createElementNS($t, "feComponentTransfer");
     e.append(s), this.#c(s, "feFuncA", t);
   }
   #A(t) {
-    return this.#l.style.color = t, Te(getComputedStyle(this.#l).getPropertyValue("color"));
+    return this.#l.style.color = t, Pe(getComputedStyle(this.#l).getPropertyValue("color"));
   }
 }
 class Ti {
@@ -6158,7 +6158,7 @@ class Ti {
 }
 class Ks extends Ti {
   async _fetch(t) {
-    const e = await Ce(t, "arraybuffer");
+    const e = await xe(t, "arraybuffer");
     return new Uint8Array(e);
   }
 }
@@ -6186,7 +6186,7 @@ class Pi {
 }
 class Qs extends Pi {
   async _fetch(t) {
-    const e = await Ce(t, "arraybuffer");
+    const e = await xe(t, "arraybuffer");
     return new Uint8Array(e);
   }
 }
@@ -6217,11 +6217,11 @@ class Fn extends Pi {
     return Ms(t);
   }
 }
-const te = "__forcedDependency", {
+const ee = "__forcedDependency", {
   floor: Js,
   ceil: Zs
 } = Math;
-function Le(d, t, e, s, i, n) {
+function Re(d, t, e, s, i, n) {
   d[t * 4 + 0] = Math.min(d[t * 4 + 0], e), d[t * 4 + 1] = Math.min(d[t * 4 + 1], s), d[t * 4 + 2] = Math.max(d[t * 4 + 2], i), d[t * 4 + 3] = Math.max(d[t * 4 + 3], n);
 }
 const ys = new Uint32Array(new Uint8Array([255, 255, 0, 0]).buffer)[0];
@@ -6250,7 +6250,7 @@ class Nn {
     return (this.#e[t * 4 + 3] + 1) / 256;
   }
 }
-const Re = (d, t) => {
+const Fe = (d, t) => {
   if (!d)
     return;
   let e = d.get(t);
@@ -6268,7 +6268,7 @@ class On {
     transform: [],
     moveText: [],
     sameLineText: [],
-    [te]: []
+    [ee]: []
   };
   #i = /* @__PURE__ */ new Map();
   #s = [];
@@ -6309,8 +6309,8 @@ class On {
       sameLineText: {
         __proto__: this.#e.sameLineText
       },
-      [te]: {
-        __proto__: this.#e[te]
+      [ee]: {
+        __proto__: this.#e[ee]
       }
     }, this.#n = {
       __proto__: this.#n
@@ -6322,7 +6322,7 @@ class On {
       return this;
     this.#t = e, this.#e = Object.getPrototypeOf(this.#e), this.#n = Object.getPrototypeOf(this.#n);
     const s = this.#s.pop();
-    return s !== void 0 && (Re(this.#p, t)?.dependencies.add(s), this.#c[t] = this.#c[s]), this;
+    return s !== void 0 && (Fe(this.#p, t)?.dependencies.add(s), this.#c[t] = this.#c[s]), this;
   }
   recordOpenMarker(t) {
     return this.#s.push(t), this;
@@ -6332,14 +6332,14 @@ class On {
   }
   recordCloseMarker(t) {
     const e = this.#s.pop();
-    return e !== void 0 && (Re(this.#p, t)?.dependencies.add(e), this.#c[t] = this.#c[e]), this;
+    return e !== void 0 && (Fe(this.#p, t)?.dependencies.add(e), this.#c[t] = this.#c[e]), this;
   }
   beginMarkedContent(t) {
     return this.#a.push(t), this;
   }
   endMarkedContent(t) {
     const e = this.#a.pop();
-    return e !== void 0 && (Re(this.#p, t)?.dependencies.add(e), this.#c[t] = this.#c[e]), this;
+    return e !== void 0 && (Fe(this.#p, t)?.dependencies.add(e), this.#c[t] = this.#c[e]), this;
   }
   pushBaseTransform(t) {
     return this.#r.push(T.multiplyByDOMMatrix(this.#r.at(-1), t.getTransform())), this;
@@ -6363,7 +6363,7 @@ class On {
     this.#t[t] = this.#i.get(e) ?? s;
   }
   recordFutureForcedDependency(t, e) {
-    return this.recordIncrementalData(te, e), this;
+    return this.recordIncrementalData(ee, e), this;
   }
   inheritSimpleDataAsFutureForcedDependencies(t) {
     for (const e of t)
@@ -6372,7 +6372,7 @@ class On {
   }
   inheritPendingDependenciesAsFutureForcedDependencies() {
     for (const t of this.#l)
-      this.recordFutureForcedDependency(te, t);
+      this.recordFutureForcedDependency(ee, t);
     return this;
   }
   resetBBox(t) {
@@ -6420,21 +6420,21 @@ class On {
     return this.#i.has(e) && this.#l.add(this.#i.get(e)), this;
   }
   recordOperation(t, e = !1) {
-    if (this.recordDependencies(t, [te]), this.#p) {
-      const s = Re(this.#p, t), {
+    if (this.recordDependencies(t, [ee]), this.#p) {
+      const s = Fe(this.#p, t), {
         dependencies: i
       } = s;
       this.#l.forEach(i.add, i), this.#s.forEach(i.add, i), this.#a.forEach(i.add, i), i.delete(t), s.isRenderingOperation = !0;
     }
     if (this.#h === t) {
       const s = Js(this.#o[0] * 256 / this.#f), i = Js(this.#o[1] * 256 / this.#m), n = Zs(this.#o[2] * 256 / this.#f), r = Zs(this.#o[3] * 256 / this.#m);
-      Le(this.#g, t, s, i, n, r);
+      Re(this.#g, t, s, i, n, r);
       for (const a of this.#l)
-        a !== t && Le(this.#g, a, s, i, n, r);
+        a !== t && Re(this.#g, a, s, i, n, r);
       for (const a of this.#s)
-        a !== t && Le(this.#g, a, s, i, n, r);
+        a !== t && Re(this.#g, a, s, i, n, r);
       for (const a of this.#a)
-        a !== t && Le(this.#g, a, s, i, n, r);
+        a !== t && Re(this.#g, a, s, i, n, r);
       e || (this.#l.clear(), this.#h = -1);
     }
     return this;
@@ -6573,7 +6573,7 @@ class $e {
     throw new Error("Unreachable");
   }
 }
-const kt = {
+const Mt = {
   stroke: ["path", "transform", "filter", "strokeColor", "strokeAlpha", "lineWidth", "lineCap", "lineJoin", "miterLimit", "dash"],
   fill: ["path", "transform", "filter", "fillColor", "fillAlpha", "globalCompositeOperation", "SMask"],
   imageXObject: ["transform", "SMask", "filter", "fillAlpha", "strokeAlpha", "globalCompositeOperation"],
@@ -6668,10 +6668,10 @@ function as(d, t, e, s, i, n, r, a) {
     }
     let Q;
     z < g ? Q = 0 : z > A ? Q = 1 : Q = (g - z) / (g - A), $ = f - (f - m) * Q, ft = y - (y - C) * Q, xt = v - (v - P) * Q, Z = w - (w - x) * Q;
-    const Tt = Math.round(Math.min(R, $)), It = Math.round(Math.max(R, $));
-    let Lt = c * z + Tt * 4;
-    for (let nt = Tt; nt <= It; nt++)
-      Q = (R - nt) / (R - $), Q < 0 ? Q = 0 : Q > 1 && (Q = 1), h[Lt++] = et - (et - ft) * Q | 0, h[Lt++] = D - (D - xt) * Q | 0, h[Lt++] = I - (I - Z) * Q | 0, h[Lt++] = 255;
+    const Tt = Math.round(Math.min(R, $)), Lt = Math.round(Math.max(R, $));
+    let Rt = c * z + Tt * 4;
+    for (let nt = Tt; nt <= Lt; nt++)
+      Q = (R - nt) / (R - $), Q < 0 ? Q = 0 : Q > 1 && (Q = 1), h[Rt++] = et - (et - ft) * Q | 0, h[Rt++] = D - (D - xt) * Q | 0, h[Rt++] = I - (I - Z) * Q | 0, h[Rt++] = 255;
   }
 }
 function Un(d, t, e) {
@@ -6791,10 +6791,10 @@ class Is {
     if ($.groupLevel = t.groupLevel, this.setFillAndStrokeStyleToContext($, n, a), I.translate(-R.scale * c, -et.scale * u), $.transform(0, R.scale, 0, 0, et.scale, 0, 0), I.save(), $.dependencyTracker?.save(), this.clipBbox($, c, u, f, g), $.baseTransform = st($.ctx), $.executeOperatorList(i), $.endDrawing(), $.dependencyTracker?.restore(), I.restore(), _ || C) {
       const ft = D.canvas;
       _ && (S = l), C && (E = h);
-      const xt = this.getSizeAndScale(S, this.ctx.canvas.width, v), Z = this.getSizeAndScale(E, this.ctx.canvas.height, w), z = xt.size, Q = Z.size, Tt = t.cachedCanvases.getCanvas("pattern-workaround", z, Q), It = Tt.context, Lt = _ ? Math.floor(p / l) : 0, nt = C ? Math.floor(b / h) : 0;
-      for (let Yt = 0; Yt <= Lt; Yt++)
-        for (let Ut = 0; Ut <= nt; Ut++)
-          It.drawImage(ft, z * Yt, Q * Ut, z, Q, 0, 0, z, Q);
+      const xt = this.getSizeAndScale(S, this.ctx.canvas.width, v), Z = this.getSizeAndScale(E, this.ctx.canvas.height, w), z = xt.size, Q = Z.size, Tt = t.cachedCanvases.getCanvas("pattern-workaround", z, Q), Lt = Tt.context, Rt = _ ? Math.floor(p / l) : 0, nt = C ? Math.floor(b / h) : 0;
+      for (let qt = 0; qt <= Rt; qt++)
+        for (let Ht = 0; Ht <= nt; Ht++)
+          Lt.drawImage(ft, z * qt, Q * Ht, z, Q, 0, 0, z, Q);
       return {
         canvas: Tt.canvas,
         scaleX: xt.scale,
@@ -6881,7 +6881,7 @@ function zn({
     destPos: f
   };
 }
-const ei = 16, si = 100, Gn = 15, ii = 10, St = 16, os = new DOMMatrix(), Ct = new Float32Array(2), re = new Float32Array([1 / 0, 1 / 0, -1 / 0, -1 / 0]);
+const ei = 16, si = 100, Gn = 15, ii = 10, St = 16, os = new DOMMatrix(), Ct = new Float32Array(2), ae = new Float32Array([1 / 0, 1 / 0, -1 / 0, -1 / 0]);
 function Vn(d, t) {
   if (d._removeMirroring)
     throw new Error("Context is already forwarding operations.");
@@ -6937,7 +6937,7 @@ class Wn {
     }
   }
 }
-function Fe(d, t, e, s, i, n, r, a, o, l) {
+function Ne(d, t, e, s, i, n, r, a, o, l) {
   const [h, c, u, f, g, p] = st(d);
   if (c === 0 && u === 0) {
     const A = r * h + g, y = Math.round(A), v = a * f + p, w = Math.round(v), S = (r + o) * h + g, E = Math.abs(Math.round(S) - y) || 1, _ = (a + l) * f + p, C = Math.abs(Math.round(_) - w) || 1;
@@ -6978,7 +6978,7 @@ class ni {
   activeSMask = null;
   transferMaps = "none";
   constructor(t, e, s) {
-    s?.(this), this.clipBox = new Float32Array([0, 0, t, e]), this.minMax = re.slice();
+    s?.(this), this.clipBox = new Float32Array([0, 0, t, e]), this.minMax = ae.slice();
   }
   clone() {
     const t = Object.create(this);
@@ -7001,7 +7001,7 @@ class ni {
     return this.minMax[0] === 1 / 0;
   }
   startNewPathAndClipBox(t) {
-    this.clipBox.set(t, 0), this.minMax.set(re, 0);
+    this.clipBox.set(t, 0), this.minMax.set(ae, 0);
   }
   getClippedPathBoundingBox(t = yt.FILL, e = null) {
     return T.intersect(this.clipBox, this.getPathBoundingBox(t, e));
@@ -7016,7 +7016,7 @@ function ri(d, t) {
   let o = 0, l;
   const h = t.data, c = a.data;
   let u, f, g, p;
-  if (t.kind === Ue.GRAYSCALE_1BPP) {
+  if (t.kind === He.GRAYSCALE_1BPP) {
     const b = h.byteLength, m = new Uint32Array(c.buffer, 0, c.byteLength >> 2), A = m.length, y = s + 7 >> 3, v = 4294967295, w = ct.isLittleEndian ? 4278190080 : 255;
     for (u = 0; u < r; u++) {
       for (g = u < n ? St : i, l = 0, f = 0; f < g; f++) {
@@ -7033,11 +7033,11 @@ function ri(d, t) {
         m[l++] = 0;
       d.putImageData(a, 0, u * St);
     }
-  } else if (t.kind === Ue.RGBA_32BPP) {
+  } else if (t.kind === He.RGBA_32BPP) {
     for (f = 0, p = s * St * 4, u = 0; u < n; u++)
       c.set(h.subarray(o, o + p)), o += p, d.putImageData(a, 0, f), f += St;
     u < r && (p = s * i * 4, c.set(h.subarray(o, o + p)), d.putImageData(a, 0, f));
-  } else if (t.kind === Ue.RGB_24BPP)
+  } else if (t.kind === He.RGB_24BPP)
     for (g = St, p = s * g, u = 0; u < r; u++) {
       for (u >= n && (g = i, p = s * g), l = 0, f = p; f--; )
         c[l++] = h[o++], c[l++] = h[o++], c[l++] = h[o++], c[l++] = 255;
@@ -7068,13 +7068,13 @@ function ai(d, t) {
     })), d.putImageData(a, 0, c * St);
   }
 }
-function pe(d, t) {
+function ge(d, t) {
   const e = ["strokeStyle", "fillStyle", "fillRule", "globalAlpha", "lineWidth", "lineCap", "lineJoin", "miterLimit", "globalCompositeOperation", "font", "filter"];
   for (const s of e)
     d[s] !== void 0 && (t[s] = d[s]);
   d.setLineDash !== void 0 && (t.setLineDash(d.getLineDash()), t.lineDashOffset = d.lineDashOffset);
 }
-function Ne(d) {
+function Oe(d) {
   d.strokeStyle = d.fillStyle = "#000000", d.fillRule = "nonzero", d.globalAlpha = 1, d.lineWidth = 1, d.lineCap = "butt", d.lineJoin = "miter", d.miterLimit = 10, d.globalCompositeOperation = "source-over", d.font = "10px sans-serif", d.setLineDash !== void 0 && (d.setLineDash([]), d.lineDashOffset = 0);
   const {
     filter: t
@@ -7085,11 +7085,11 @@ function oi(d, t) {
   if (t)
     return !0;
   T.singularValueDecompose2dScale(d, Ct);
-  const e = Math.fround(Bt.pixelRatio * de.PDF_TO_CSS_UNITS);
+  const e = Math.fround(Ut.pixelRatio * ue.PDF_TO_CSS_UNITS);
   return Ct[0] <= e && Ct[1] <= e;
 }
 const Xn = ["butt", "round", "square"], Yn = ["miter", "round", "bevel"], qn = {}, li = {};
-class he {
+class ce {
   constructor(t, e, s, i, n, {
     optionalContentConfig: r,
     markedContentStack: a = null
@@ -7110,7 +7110,7 @@ class he {
       const o = this.cachedCanvases.getCanvas("transparent", n, r);
       this.compositeCtx = this.ctx, this.transparentCanvas = o.canvas, this.ctx = o.context, this.ctx.save(), this.ctx.transform(...st(this.compositeCtx));
     }
-    this.ctx.save(), Ne(this.ctx), t && (this.ctx.transform(...t), this.outputScaleX = t[0], this.outputScaleY = t[0]), this.ctx.transform(...e.transform), this.viewportScale = e.scale, this.baseTransform = st(this.ctx);
+    this.ctx.save(), Oe(this.ctx), t && (this.ctx.transform(...t), this.outputScaleX = t[0], this.outputScaleY = t[0]), this.ctx.transform(...e.transform), this.viewportScale = e.scale, this.baseTransform = st(this.ctx);
   }
   executeOperatorList(t, e, s, i, n) {
     const r = t.argsArray, a = t.fnArray;
@@ -7126,7 +7126,7 @@ class he {
       if (i !== void 0 && o === i.nextBreakPoint)
         return i.breakIt(o, s), o;
       if (!n || n(o))
-        if (p = a[o], b = r[o] ?? null, p !== Se.dependency)
+        if (p = a[o], b = r[o] ?? null, p !== Ee.dependency)
           b === null ? this[p](o) : this[p](o, ...b);
         else
           for (const m of b) {
@@ -7192,7 +7192,7 @@ class he {
       const x = l.get(h);
       if (x && !a) {
         const U = Math.round(Math.min(o[0], o[2]) + o[4]), K = Math.round(Math.min(o[1], o[3]) + o[5]);
-        return this.dependencyTracker?.recordDependencies(t, kt.transformAndFill), {
+        return this.dependencyTracker?.recordDependencies(t, Mt.transformAndFill), {
           canvas: x,
           offsetX: U,
           offsetY: K
@@ -7203,12 +7203,12 @@ class he {
     c || (u = this.cachedCanvases.getCanvas("maskCanvas", i, n), ai(u.context, e));
     let f = T.transform(o, [1 / i, 0, 0, -1 / n, 0, 0]);
     f = T.transform(f, [1, 0, 0, 1, 0, -n]);
-    const g = re.slice();
+    const g = ae.slice();
     T.axialAlignedBoundingBox([0, 0, i, n], f, g);
     const [p, b, m, A] = g, y = Math.round(m - p) || 1, v = Math.round(A - b) || 1, w = this.cachedCanvases.getCanvas("fillCanvas", y, v), S = w.context, E = p, _ = b;
-    S.translate(-E, -_), S.transform(...f), c || (c = this._scaleImage(u.canvas, Rt(S)), c = c.img, l && a && l.set(h, c)), S.imageSmoothingEnabled = oi(st(S), e.interpolate), Fe(S, c, 0, 0, c.width, c.height, 0, 0, i, n), S.globalCompositeOperation = "source-in";
-    const C = T.transform(Rt(S), [1, 0, 0, 1, -E, -_]);
-    return S.fillStyle = a ? r.getPattern(s, this, C, yt.FILL, t) : r, S.fillRect(0, 0, i, n), l && !a && (this.cachedCanvases.delete("fillCanvas"), l.set(h, w.canvas)), this.dependencyTracker?.recordDependencies(t, kt.transformAndFill), {
+    S.translate(-E, -_), S.transform(...f), c || (c = this._scaleImage(u.canvas, Ft(S)), c = c.img, l && a && l.set(h, c)), S.imageSmoothingEnabled = oi(st(S), e.interpolate), Ne(S, c, 0, 0, c.width, c.height, 0, 0, i, n), S.globalCompositeOperation = "source-in";
+    const C = T.transform(Ft(S), [1, 0, 0, 1, -E, -_]);
+    return S.fillStyle = a ? r.getPattern(s, this, C, yt.FILL, t) : r, S.fillRect(0, 0, i, n), l && !a && (this.cachedCanvases.delete("fillCanvas"), l.set(h, w.canvas)), this.dependencyTracker?.recordDependencies(t, Mt.transformAndFill), {
       canvas: w.canvas,
       offsetX: Math.round(E),
       offsetY: Math.round(_)
@@ -7292,12 +7292,12 @@ class he {
     const e = this.ctx.canvas.width, s = this.ctx.canvas.height, i = "smaskGroupAt" + this.groupLevel, n = this.cachedCanvases.getCanvas(i, e, s);
     this.suspendedCtx = this.ctx;
     const r = this.ctx = n.context;
-    r.setTransform(this.suspendedCtx.getTransform()), pe(this.suspendedCtx, r), Vn(r, this.suspendedCtx), this.setGState(t, [["BM", "source-over"]]);
+    r.setTransform(this.suspendedCtx.getTransform()), ge(this.suspendedCtx, r), Vn(r, this.suspendedCtx), this.setGState(t, [["BM", "source-over"]]);
   }
   endSMaskMode() {
     if (!this.inSMaskMode)
       throw new Error("endSMaskMode called while not in smask mode");
-    this.ctx._removeMirroring(), pe(this.ctx, this.suspendedCtx), this.ctx = this.suspendedCtx, this.suspendedCtx = null;
+    this.ctx._removeMirroring(), ge(this.ctx, this.suspendedCtx), this.ctx = this.suspendedCtx, this.suspendedCtx = null;
   }
   compose(t) {
     if (!this.current.activeSMask)
@@ -7326,7 +7326,7 @@ class he {
     p.rect(o, l, s, i), e.clip(p), e.globalCompositeOperation = "destination-in", e.drawImage(u, f, g, s, i, o, l, s, i), e.restore();
   }
   save(t) {
-    this.inSMaskMode && pe(this.ctx, this.suspendedCtx), this.ctx.save();
+    this.inSMaskMode && ge(this.ctx, this.suspendedCtx), this.ctx.save();
     const e = this.current;
     this.stateStack.push(e), this.current = e.clone(), this.dependencyTracker?.save(t);
   }
@@ -7335,7 +7335,7 @@ class he {
       this.inSMaskMode && this.endSMaskMode();
       return;
     }
-    this.current = this.stateStack.pop(), this.ctx.restore(), this.inSMaskMode && pe(this.suspendedCtx, this.ctx), this.checkSMaskState(), this.pendingClip = null, this._cachedScaleForStroking[0] = -1, this._cachedGetSinglePixelWidth = null;
+    this.current = this.stateStack.pop(), this.ctx.restore(), this.inSMaskMode && ge(this.suspendedCtx, this.ctx), this.checkSMaskState(), this.pendingClip = null, this._cachedScaleForStroking[0] = -1, this._cachedGetSinglePixelWidth = null;
   }
   transform(t, e, s, i, n, r, a) {
     this.dependencyTracker?.recordIncrementalData("transform", t), this.ctx.transform(e, s, i, n, r, a), this._cachedScaleForStroking[0] = -1, this._cachedGetSinglePixelWidth = null;
@@ -7347,7 +7347,7 @@ class he {
       return;
     }
     if (this.dependencyTracker !== null) {
-      const r = e === Se.stroke ? this.current.lineWidth / 2 : 0;
+      const r = e === Ee.stroke ? this.current.lineWidth / 2 : 0;
       this.dependencyTracker.resetBBox(t).recordBBox(t, this.ctx, i[0] - r, i[2] + r, i[1] - r, i[3] + r).recordDependencies(t, ["transform"]);
     }
     n instanceof Path2D || (n = s[0] = wi(n)), T.axialAlignedBoundingBox(i, st(this.ctx), this.current.minMax), this[e](t, n), this._pathStartIdx = t;
@@ -7360,14 +7360,14 @@ class he {
     if (i.globalAlpha = this.current.strokeAlpha, this.contentVisible)
       if (typeof n == "object" && n?.getPattern) {
         const r = n.isModifyingCurrentTransform() ? i.getTransform() : null;
-        if (i.save(), i.strokeStyle = n.getPattern(i, this, Rt(i), yt.STROKE, t), r) {
+        if (i.save(), i.strokeStyle = n.getPattern(i, this, Ft(i), yt.STROKE, t), r) {
           const a = new Path2D();
           a.addPath(e, i.getTransform().invertSelf().multiplySelf(r)), e = a;
         }
         this.rescaleAndStroke(e, !1), i.restore();
       } else
         this.rescaleAndStroke(e, !0);
-    this.dependencyTracker?.recordDependencies(t, kt.stroke), s && this.consumePath(t, e, this.current.getClippedPathBoundingBox(yt.STROKE, st(this.ctx))), i.globalAlpha = this.current.fillAlpha;
+    this.dependencyTracker?.recordDependencies(t, Mt.stroke), s && this.consumePath(t, e, this.current.getClippedPathBoundingBox(yt.STROKE, st(this.ctx))), i.globalAlpha = this.current.fillAlpha;
   }
   closeStroke(t, e) {
     this.stroke(t, e);
@@ -7377,14 +7377,14 @@ class he {
     let a = !1;
     if (r) {
       const l = n.isModifyingCurrentTransform() ? i.getTransform() : null;
-      if (this.dependencyTracker?.save(t), i.save(), i.fillStyle = n.getPattern(i, this, Rt(i), yt.FILL, t), l) {
+      if (this.dependencyTracker?.save(t), i.save(), i.fillStyle = n.getPattern(i, this, Ft(i), yt.FILL, t), l) {
         const h = new Path2D();
         h.addPath(e, i.getTransform().invertSelf().multiplySelf(l)), e = h;
       }
       a = !0;
     }
     const o = this.current.getClippedPathBoundingBox();
-    this.contentVisible && o !== null && (this.pendingEOFill ? (i.fill(e, "evenodd"), this.pendingEOFill = !1) : i.fill(e)), this.dependencyTracker?.recordDependencies(t, kt.fill), a && (i.restore(), this.dependencyTracker?.restore(t)), s && this.consumePath(t, e, o);
+    this.contentVisible && o !== null && (this.pendingEOFill ? (i.fill(e, "evenodd"), this.pendingEOFill = !1) : i.fill(e)), this.dependencyTracker?.recordDependencies(t, Mt.fill), a && (i.restore(), this.dependencyTracker?.restore(t)), s && this.consumePath(t, e, o);
   }
   eoFill(t, e) {
     this.pendingEOFill = !0, this.fill(t, e);
@@ -7405,7 +7405,7 @@ class he {
     this.consumePath(t, e);
   }
   rawFillPath(t, e) {
-    this.ctx.fill(e), this.dependencyTracker?.recordDependencies(t, kt.rawFillPath).recordOperation(t);
+    this.ctx.fill(e), this.dependencyTracker?.recordDependencies(t, Mt.rawFillPath).recordOperation(t);
   }
   clip(t) {
     this.dependencyTracker?.recordFutureForcedDependency("clipMode", t), this.pendingClip = qn;
@@ -7517,7 +7517,7 @@ class he {
           a.lineWidth /= c, a.stroke(b);
       a.restore();
     } else
-      (u === ht.FILL || u === ht.FILL_STROKE) && (a.fillText(e, s, i), this.dependencyTracker?.recordCharacterBBox(t, a, l, c, s, i, () => a.measureText(e))), (u === ht.STROKE || u === ht.FILL_STROKE) && (this.dependencyTracker && this.dependencyTracker?.recordCharacterBBox(t, a, l, c, s, i, () => a.measureText(e)).recordDependencies(t, kt.stroke), a.strokeText(e, s, i));
+      (u === ht.FILL || u === ht.FILL_STROKE) && (a.fillText(e, s, i), this.dependencyTracker?.recordCharacterBBox(t, a, l, c, s, i, () => a.measureText(e))), (u === ht.STROKE || u === ht.FILL_STROKE) && (this.dependencyTracker && this.dependencyTracker?.recordCharacterBBox(t, a, l, c, s, i, () => a.measureText(e)).recordDependencies(t, Mt.stroke), a.strokeText(e, s, i));
     f && ((this.pendingTextPaths ||= []).push({
       transform: st(a),
       x: s,
@@ -7541,7 +7541,7 @@ class he {
     return O(this, "isFontSubpixelAAEnabled", s);
   }
   showText(t, e) {
-    this.dependencyTracker && (this.dependencyTracker.recordDependencies(t, kt.showText).resetBBox(t), this.current.textRenderingMode & ht.ADD_TO_PATH_FLAG && this.dependencyTracker.recordFutureForcedDependency("textClip", t).inheritPendingDependenciesAsFutureForcedDependencies());
+    this.dependencyTracker && (this.dependencyTracker.recordDependencies(t, Mt.showText).resetBBox(t), this.current.textRenderingMode & ht.ADD_TO_PATH_FLAG && this.dependencyTracker.recordFutureForcedDependency("textClip", t).inheritPendingDependenciesAsFutureForcedDependencies());
     const s = this.current, i = s.font;
     if (i.isType3Font) {
       this.showType3Text(t, e), this.dependencyTracker?.recordShowTextOperation(t);
@@ -7558,12 +7558,12 @@ class he {
     const v = s.textRenderingMode & ht.FILL_STROKE_MASK, w = v === ht.FILL || v === ht.FILL_STROKE, S = v === ht.STROKE || v === ht.FILL_STROKE;
     if (w && s.patternFill) {
       r.save();
-      const x = s.fillColor.getPattern(r, this, Rt(r), yt.FILL, t);
+      const x = s.fillColor.getPattern(r, this, Ft(r), yt.FILL, t);
       A = st(r), r.restore(), r.fillStyle = x;
     }
     if (S && s.patternStroke) {
       r.save();
-      const x = s.strokeColor.getPattern(r, this, Rt(r), yt.STROKE, t);
+      const x = s.strokeColor.getPattern(r, this, Ft(r), yt.STROKE, t);
       y = st(r), r.restore(), r.strokeStyle = x;
     }
     let E = s.lineWidth;
@@ -7649,7 +7649,7 @@ class he {
     let s;
     if (e[0] === "TilingPattern") {
       const i = this.baseTransform || st(this.ctx), n = {
-        createCanvasGraphics: (r, a) => new he(r, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, {
+        createCanvasGraphics: (r, a) => new ce(r, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, {
           optionalContentConfig: this.optionalContentConfig,
           markedContentStack: this.markedContentStack
         }, void 0, void 0, this.dependencyTracker ? new $e(this.dependencyTracker, a, !0) : null)
@@ -7687,19 +7687,19 @@ class he {
     const s = this.ctx;
     this.save(t);
     const i = this._getPattern(t, e);
-    s.fillStyle = i.getPattern(s, this, Rt(s), yt.SHADING, t);
-    const n = Rt(s);
+    s.fillStyle = i.getPattern(s, this, Ft(s), yt.SHADING, t);
+    const n = Ft(s);
     if (n) {
       const {
         width: r,
         height: a
-      } = s.canvas, o = re.slice();
+      } = s.canvas, o = ae.slice();
       T.axialAlignedBoundingBox([0, 0, r, a], n, o);
       const [l, h, c, u] = o;
       this.ctx.fillRect(l, h, c - l, u - h);
     } else
       this.ctx.fillRect(-1e10, -1e10, 2e10, 2e10);
-    this.dependencyTracker?.resetBBox(t).recordFullPageBBox(t).recordDependencies(t, kt.transform).recordDependencies(t, kt.fill).recordOperation(t), this.compose(this.current.getClippedPathBoundingBox()), this.restore(t);
+    this.dependencyTracker?.resetBBox(t).recordFullPageBBox(t).recordDependencies(t, Mt.transform).recordDependencies(t, Mt.fill).recordOperation(t), this.compose(this.current.getClippedPathBoundingBox()), this.restore(t);
   }
   beginInlineImage() {
     q("Should not call beginInlineImage");
@@ -7726,7 +7726,7 @@ class he {
     const i = st(s);
     if (e.matrix && s.transform(...e.matrix), !e.bbox)
       throw new Error("Bounding box is required.");
-    let n = re.slice();
+    let n = ae.slice();
     T.axialAlignedBoundingBox(e.bbox, st(s), n);
     const r = [0, 0, s.canvas.width, s.canvas.height];
     n = T.intersect(n, r) || [0, 0, 0, 0];
@@ -7751,7 +7751,7 @@ class he {
       backdrop: e.smask.backdrop,
       transferMap: e.smask.transferMap || null,
       startTransformInverse: null
-    }), (!e.smask || this.dependencyTracker) && (s.setTransform(1, 0, 0, 1, 0, 0), s.translate(a, o), s.save()), pe(s, f), this.ctx = f, this.dependencyTracker?.inheritSimpleDataAsFutureForcedDependencies(["fillAlpha", "strokeAlpha", "globalCompositeOperation"]).pushBaseTransform(s), this.setGState(t, [["BM", "source-over"], ["ca", 1], ["CA", 1]]), this.groupStack.push(s), this.groupLevel++;
+    }), (!e.smask || this.dependencyTracker) && (s.setTransform(1, 0, 0, 1, 0, 0), s.translate(a, o), s.save()), ge(s, f), this.ctx = f, this.dependencyTracker?.inheritSimpleDataAsFutureForcedDependencies(["fillAlpha", "strokeAlpha", "globalCompositeOperation"]).pushBaseTransform(s), this.setGState(t, [["BM", "source-over"], ["ca", 1], ["CA", 1]]), this.groupStack.push(s), this.groupLevel++;
   }
   endGroup(t, e) {
     if (!this.contentVisible)
@@ -7764,12 +7764,12 @@ class he {
       this.ctx.restore();
       const n = st(this.ctx);
       this.restore(t), this.ctx.save(), this.ctx.setTransform(...n);
-      const r = re.slice();
+      const r = ae.slice();
       T.axialAlignedBoundingBox([0, 0, s.canvas.width, s.canvas.height], n, r), this.ctx.drawImage(s.canvas, 0, 0), this.ctx.restore(), this.compose(r);
     }
   }
   beginAnnotation(t, e, s, i, n, r) {
-    if (this.#t(), Ne(this.ctx), this.ctx.save(), this.save(t), this.baseTransform && this.ctx.setTransform(...this.baseTransform), s) {
+    if (this.#t(), Oe(this.ctx), this.ctx.save(), this.save(t), this.baseTransform && this.ctx.setTransform(...this.baseTransform), s) {
       const a = s[2] - s[0], o = s[3] - s[1];
       if (r && this.annotationCanvasMap) {
         i = i.slice(), i[4] -= s[0], i[5] -= s[1], s = s.slice(), s[0] = s[1] = 0, s[2] = a, s[3] = o, T.singularValueDecompose2dScale(st(this.ctx), Ct);
@@ -7781,9 +7781,9 @@ class he {
           canvas: u,
           context: f
         } = this.annotationCanvas;
-        this.annotationCanvasMap.set(e, u), this.annotationCanvas.savedCtx = this.ctx, this.ctx = f, this.ctx.save(), this.ctx.setTransform(Ct[0], 0, 0, -Ct[1], 0, o * Ct[1]), Ne(this.ctx);
+        this.annotationCanvasMap.set(e, u), this.annotationCanvas.savedCtx = this.ctx, this.ctx = f, this.ctx.save(), this.ctx.setTransform(Ct[0], 0, 0, -Ct[1], 0, o * Ct[1]), Oe(this.ctx);
       } else {
-        Ne(this.ctx), this.endPath(t);
+        Oe(this.ctx), this.endPath(t);
         const l = new Path2D();
         l.rect(s[0], s[1], a, o), this.ctx.clip(l);
       }
@@ -7821,7 +7821,7 @@ class he {
     if (!this.contentVisible)
       return;
     const s = this.ctx, i = this.current.fillColor, n = this.current.patternFill;
-    this.dependencyTracker?.resetBBox(t).recordDependencies(t, kt.transformAndFill);
+    this.dependencyTracker?.resetBBox(t).recordDependencies(t, Mt.transformAndFill);
     for (const r of e) {
       const {
         data: a,
@@ -7831,7 +7831,7 @@ class he {
       } = r, c = this.cachedCanvases.getCanvas("maskCanvas", o, l), u = c.context;
       u.save();
       const f = this.getObject(t, a, r);
-      ai(u, f), u.globalCompositeOperation = "source-in", u.fillStyle = n ? i.getPattern(u, this, Rt(s), yt.FILL, t) : i, u.fillRect(0, 0, o, l), u.restore(), s.save(), s.transform(...h), s.scale(1, -1), Fe(s, c.canvas, 0, 0, o, l, 0, -1, 1, 1), this.dependencyTracker?.recordBBox(t, s, 0, o, 0, l), s.restore();
+      ai(u, f), u.globalCompositeOperation = "source-in", u.fillStyle = n ? i.getPattern(u, this, Ft(s), yt.FILL, t) : i, u.fillRect(0, 0, o, l), u.restore(), s.save(), s.transform(...h), s.scale(1, -1), Ne(s, c.canvas, 0, 0, o, l, 0, -1, 1, 1), this.dependencyTracker?.recordBBox(t, s, 0, o, 0, l), s.restore();
     }
     this.compose(), this.dependencyTracker?.recordOperation(t);
   }
@@ -7895,8 +7895,8 @@ class he {
       const h = this.cachedCanvases.getCanvas("inlineImage", s, i).context;
       ri(h, e), a = this.applyTransferMapsToCanvas(h);
     }
-    const o = this._scaleImage(a, Rt(n));
-    n.imageSmoothingEnabled = oi(st(n), e.interpolate), this.dependencyTracker?.resetBBox(t).recordBBox(t, n, 0, s, -i, 0).recordDependencies(t, kt.imageXObject).recordOperation(t), Fe(n, o.img, 0, 0, o.paintWidth, o.paintHeight, 0, -i, s, i), this.compose(), this.restore(t);
+    const o = this._scaleImage(a, Ft(n));
+    n.imageSmoothingEnabled = oi(st(n), e.interpolate), this.dependencyTracker?.resetBBox(t).recordBBox(t, n, 0, s, -i, 0).recordDependencies(t, Mt.imageXObject).recordOperation(t), Ne(n, o.img, 0, 0, o.paintWidth, o.paintHeight, 0, -i, s, i), this.compose(), this.restore(t);
   }
   paintInlineImageXObjectGroup(t, e, s) {
     if (!this.contentVisible)
@@ -7911,11 +7911,11 @@ class he {
     }
     this.dependencyTracker?.resetBBox(t);
     for (const r of s)
-      i.save(), i.transform(...r.transform), i.scale(1, -1), Fe(i, n, r.x, r.y, r.w, r.h, 0, -1, 1, 1), this.dependencyTracker?.recordBBox(t, i, 0, 1, -1, 0), i.restore();
+      i.save(), i.transform(...r.transform), i.scale(1, -1), Ne(i, n, r.x, r.y, r.w, r.h, 0, -1, 1, 1), this.dependencyTracker?.recordBBox(t, i, 0, 1, -1, 0), i.restore();
     this.dependencyTracker?.recordOperation(t), this.compose();
   }
   paintSolidColorImageMask(t) {
-    this.contentVisible && (this.dependencyTracker?.resetBBox(t).recordBBox(t, this.ctx, 0, 1, 0, 1).recordDependencies(t, kt.fill).recordOperation(t), this.ctx.fillRect(0, 0, 1, 1), this.compose());
+    this.contentVisible && (this.dependencyTracker?.resetBBox(t).recordBBox(t, this.ctx, 0, 1, 0, 1).recordDependencies(t, Mt.fill).recordOperation(t), this.ctx.fillRect(0, 0, 1, 1), this.compose());
   }
   markPoint(t, e) {
   }
@@ -8024,9 +8024,9 @@ class he {
     return !0;
   }
 }
-for (const d in Se)
-  he.prototype[d] !== void 0 && (he.prototype[Se[d]] = he.prototype[d]);
-class ce {
+for (const d in Ee)
+  ce.prototype[d] !== void 0 && (ce.prototype[Ee[d]] = ce.prototype[d]);
+class de {
   static #t = null;
   static #e = "";
   static get workerPort() {
@@ -8065,7 +8065,7 @@ class Kn {
     return this.#t.entries();
   }
 }
-const se = /* @__PURE__ */ Symbol("INTERNAL");
+const ie = /* @__PURE__ */ Symbol("INTERNAL");
 class Qn {
   #t = !1;
   #e = !1;
@@ -8091,7 +8091,7 @@ class Qn {
     return this.#t ? e?.viewState !== "OFF" : this.#e ? t?.printState !== "OFF" : !0;
   }
   _setVisible(t, e, s = !1) {
-    t !== se && q("Internal method `_setVisible` called."), this.#i = s, this.#s = e;
+    t !== ie && q("Internal method `_setVisible` called."), this.#i = s, this.#s = e;
   }
 }
 class Jn {
@@ -8106,11 +8106,11 @@ class Jn {
         this.#e.set(s.id, new Qn(e, s));
       if (t.baseState === "OFF")
         for (const s of this.#e.values())
-          s._setVisible(se, !1);
+          s._setVisible(ie, !1);
       for (const s of t.on)
-        this.#e.get(s)._setVisible(se, !0);
+        this.#e.get(s)._setVisible(ie, !0);
       for (const s of t.off)
-        this.#e.get(s)._setVisible(se, !1);
+        this.#e.get(s)._setVisible(ie, !1);
       this.#i = this.getHash();
     }
   }
@@ -8201,8 +8201,8 @@ class Jn {
     if (s && e && i.rbGroups.length)
       for (const n of i.rbGroups)
         for (const r of n)
-          r !== t && this.#e.get(r)?._setVisible(se, !1, !0);
-    i._setVisible(se, !!e, !0), this.#t = null;
+          r !== t && this.#e.get(r)?._setVisible(ie, !1, !0);
+    i._setVisible(ie, !!e, !0), this.#t = null;
   }
   setOCGState({
     state: t,
@@ -8669,7 +8669,7 @@ class nr extends Qe {
         rangeChunkSize: n,
         disableRange: e
       });
-      this._isRangeSupported = c, this._contentLength = u || this._contentLength, this._filename = Di(h), !this._isStreamingSupported && this._isRangeSupported && this.cancel(new Wt("Streaming is disabled.")), this._headersCapability.resolve();
+      this._isRangeSupported = c, this._contentLength = u || this._contentLength, this._filename = Di(h), !this._isStreamingSupported && this._isRangeSupported && this.cancel(new Xt("Streaming is disabled.")), this._headersCapability.resolve();
     }).catch(this._headersCapability.reject);
   }
   async read() {
@@ -8976,7 +8976,7 @@ class fr extends Qe {
       const {
         size: c
       } = o;
-      c <= 2 * n && (this._isRangeSupported = !1), this._contentLength = c, !this._isStreamingSupported && this._isRangeSupported && this.cancel(new Wt("Streaming is disabled.")), this._headersCapability.resolve();
+      c <= 2 * n && (this._isRangeSupported = !1), this._contentLength = c, !this._isStreamingSupported && this._isRangeSupported && this.cancel(new Xt("Streaming is disabled.")), this._headersCapability.resolve();
     }).catch((o) => {
       o.code === "ENOENT" && (o = ts(0, r.href)), this._headersCapability.reject(o);
     });
@@ -9036,13 +9036,13 @@ class pr extends Je {
     this._reader?.cancel(t);
   }
 }
-const ge = /* @__PURE__ */ Symbol("INITIAL_DATA");
+const me = /* @__PURE__ */ Symbol("INITIAL_DATA");
 class Bi {
   #t = /* @__PURE__ */ Object.create(null);
   #e(t) {
     return this.#t[t] ||= {
       ...Promise.withResolvers(),
-      data: ge
+      data: me
     };
   }
   get(t, e = null) {
@@ -9051,17 +9051,17 @@ class Bi {
       return i.promise.then(() => e(i.data)), null;
     }
     const s = this.#t[t];
-    if (!s || s.data === ge)
+    if (!s || s.data === me)
       throw new Error(`Requesting object that isn't resolved yet ${t}.`);
     return s.data;
   }
   has(t) {
     const e = this.#t[t];
-    return !!e && e.data !== ge;
+    return !!e && e.data !== me;
   }
   delete(t) {
     const e = this.#t[t];
-    return !e || e.data === ge ? !1 : (delete this.#t[t], !0);
+    return !e || e.data === me ? !1 : (delete this.#t[t], !0);
   }
   resolve(t, e = null) {
     const s = this.#e(t);
@@ -9081,7 +9081,7 @@ class Bi {
       const {
         data: e
       } = this.#t[t];
-      e !== ge && (yield [t, e]);
+      e !== me && (yield [t, e]);
     }
   }
 }
@@ -9125,7 +9125,7 @@ class Et {
       });
     else
       throw new Error('No "textContentSource" parameter specified.');
-    this.#e = this.#l = e, this.#d = s.scale * Bt.pixelRatio, this.#u = s.rotation, this.#r = {
+    this.#e = this.#l = e, this.#d = s.scale * Ut.pixelRatio, this.#u = s.rotation, this.#r = {
       div: null,
       properties: null,
       ctx: null
@@ -9136,7 +9136,7 @@ class Et {
       pageX: r,
       pageY: a
     } = s.rawDims;
-    this.#b = [1, 0, 0, -1, -r, a + n], this.#o = i, this.#n = n, Et.#k(), e.style.setProperty("--min-font-size", Et.#E), Kt(e, s), this.#t.promise.finally(() => {
+    this.#b = [1, 0, 0, -1, -r, a + n], this.#o = i, this.#n = n, Et.#k(), e.style.setProperty("--min-font-size", Et.#E), Qt(e, s), this.#t.promise.finally(() => {
       Et.#v.delete(this), this.#r = null, this.#f = null;
     }).catch(() => {
     });
@@ -9167,8 +9167,8 @@ class Et {
     viewport: t,
     onBefore: e = null
   }) {
-    const s = t.scale * Bt.pixelRatio, i = t.rotation;
-    if (i !== this.#u && (e?.(), this.#u = i, Kt(this.#l, {
+    const s = t.scale * Ut.pixelRatio, i = t.rotation;
+    if (i !== this.#u && (e?.(), this.#u = i, Qt(this.#l, {
       rotation: i
     })), s !== this.#d) {
       e?.(), this.#d = s;
@@ -9182,7 +9182,7 @@ class Et {
     }
   }
   cancel() {
-    const t = new Wt("TextLayer task cancelled.");
+    const t = new Xt("TextLayer task cancelled.");
     this.#h?.cancel(t).catch(() => {
     }), this.#h = null, this.#t.reject(t);
   }
@@ -9324,7 +9324,7 @@ function Ui(d = {}) {
     docId: e
   } = t, s = d.url ? _n(d.url) : null, i = d.data ? Cn(d.data) : null, n = d.httpHeaders || null, r = d.withCredentials === !0, a = d.password ?? null, o = d.range instanceof Hi ? d.range : null, l = Number.isInteger(d.rangeChunkSize) && d.rangeChunkSize > 0 ? d.rangeChunkSize : 2 ** 16;
   let h = d.worker instanceof mt ? d.worker : null;
-  const c = d.verbosity, u = typeof d.docBaseUrl == "string" && !Ye(d.docBaseUrl) ? d.docBaseUrl : null, f = De(d.cMapUrl), g = d.cMapPacked !== !1, p = d.CMapReaderFactory || (At ? Ln : qs), b = De(d.iccUrl), m = De(d.standardFontDataUrl), A = d.StandardFontDataFactory || (At ? Rn : Ks), y = De(d.wasmUrl), v = d.WasmFactory || (At ? Fn : Qs), w = d.stopAtErrors !== !0, S = Number.isInteger(d.maxImageSize) && d.maxImageSize > -1 ? d.maxImageSize : -1, E = d.isEvalSupported !== !1, _ = typeof d.isOffscreenCanvasSupported == "boolean" ? d.isOffscreenCanvasSupported : !At, C = typeof d.isImageDecoderSupported == "boolean" ? d.isImageDecoderSupported : !At && (ct.platform.isFirefox || !globalThis.chrome), P = Number.isInteger(d.canvasMaxAreaInBytes) ? d.canvasMaxAreaInBytes : -1, x = typeof d.disableFontFace == "boolean" ? d.disableFontFace : At, U = d.fontExtraProperties === !0, K = d.enableXfa === !0, R = d.ownerDocument || globalThis.document, et = d.disableRange === !0, D = d.disableStream === !0, I = d.disableAutoFetch === !0, $ = d.pdfBug === !0, ft = d.CanvasFactory || (At ? In : kn), xt = d.FilterFactory || (At ? Dn : Mn), Z = d.enableHWA === !0, z = d.useWasm !== !1, Q = o ? o.length : d.length ?? NaN, Tt = typeof d.useSystemFonts == "boolean" ? d.useSystemFonts : !At && !x, It = typeof d.useWorkerFetch == "boolean" ? d.useWorkerFetch : !!(p === qs && A === Ks && v === Qs && f && m && y && ye(f, document.baseURI) && ye(m, document.baseURI) && ye(y, document.baseURI)), Lt = null;
+  const c = d.verbosity, u = typeof d.docBaseUrl == "string" && !Ye(d.docBaseUrl) ? d.docBaseUrl : null, f = Ie(d.cMapUrl), g = d.cMapPacked !== !1, p = d.CMapReaderFactory || (At ? Ln : qs), b = Ie(d.iccUrl), m = Ie(d.standardFontDataUrl), A = d.StandardFontDataFactory || (At ? Rn : Ks), y = Ie(d.wasmUrl), v = d.WasmFactory || (At ? Fn : Qs), w = d.stopAtErrors !== !0, S = Number.isInteger(d.maxImageSize) && d.maxImageSize > -1 ? d.maxImageSize : -1, E = d.isEvalSupported !== !1, _ = typeof d.isOffscreenCanvasSupported == "boolean" ? d.isOffscreenCanvasSupported : !At, C = typeof d.isImageDecoderSupported == "boolean" ? d.isImageDecoderSupported : !At && (ct.platform.isFirefox || !globalThis.chrome), P = Number.isInteger(d.canvasMaxAreaInBytes) ? d.canvasMaxAreaInBytes : -1, x = typeof d.disableFontFace == "boolean" ? d.disableFontFace : At, U = d.fontExtraProperties === !0, K = d.enableXfa === !0, R = d.ownerDocument || globalThis.document, et = d.disableRange === !0, D = d.disableStream === !0, I = d.disableAutoFetch === !0, $ = d.pdfBug === !0, ft = d.CanvasFactory || (At ? In : kn), xt = d.FilterFactory || (At ? Dn : Mn), Z = d.enableHWA === !0, z = d.useWasm !== !1, Q = o ? o.length : d.length ?? NaN, Tt = typeof d.useSystemFonts == "boolean" ? d.useSystemFonts : !At && !x, Lt = typeof d.useWorkerFetch == "boolean" ? d.useWorkerFetch : !!(p === qs && A === Ks && v === Qs && f && m && y && Ae(f, document.baseURI) && Ae(m, document.baseURI) && Ae(y, document.baseURI)), Rt = null;
   Ki(c);
   const nt = {
     canvasFactory: new ft({
@@ -9335,22 +9335,22 @@ function Ui(d = {}) {
       docId: e,
       ownerDocument: R
     }),
-    cMapReaderFactory: It ? null : new p({
+    cMapReaderFactory: Lt ? null : new p({
       baseUrl: f,
       isCompressed: g
     }),
-    standardFontDataFactory: It ? null : new A({
+    standardFontDataFactory: Lt ? null : new A({
       baseUrl: m
     }),
-    wasmFactory: It ? null : new v({
+    wasmFactory: Lt ? null : new v({
       baseUrl: y
     })
   };
   h || (h = mt.create({
     verbosity: c,
-    port: ce.workerPort
+    port: de.workerPort
   }), t._worker = h);
-  const Yt = {
+  const qt = {
     docId: e,
     apiVersion: "5.4.624",
     data: i,
@@ -9371,16 +9371,16 @@ function Ui(d = {}) {
       fontExtraProperties: U,
       useSystemFonts: Tt,
       useWasm: z,
-      useWorkerFetch: It,
+      useWorkerFetch: Lt,
       cMapUrl: f,
       iccUrl: b,
       standardFontDataUrl: m,
       wasmUrl: y
     }
-  }, Ut = {
+  }, Ht = {
     ownerDocument: R,
     pdfBug: $,
-    styleElement: Lt,
+    styleElement: Rt,
     enableHWA: Z,
     loadingParams: {
       disableAutoFetch: I,
@@ -9392,7 +9392,7 @@ function Ui(d = {}) {
       throw new Error("Loading aborted");
     if (h.destroyed)
       throw new Error("Worker was destroyed");
-    const k = h.messageHandler.sendWithPromise("GetDocRequest", Yt, i ? [i.buffer] : null);
+    const k = h.messageHandler.sendWithPromise("GetDocRequest", qt, i ? [i.buffer] : null);
     let j;
     if (o)
       j = new Zn({
@@ -9403,7 +9403,7 @@ function Ui(d = {}) {
     else if (!i) {
       if (!s)
         throw new Error("getDocument - no `url` parameter provided.");
-      const tt = ye(s) ? ir : At ? ur : or;
+      const tt = Ae(s) ? ir : At ? ur : or;
       j = new tt({
         url: s,
         length: Q,
@@ -9419,8 +9419,8 @@ function Ui(d = {}) {
         throw new Error("Loading aborted");
       if (h.destroyed)
         throw new Error("Worker was destroyed");
-      const pt = new Ae(e, tt, h.port), Ht = new Ar(pt, t, j, Ut, nt);
-      t._transport = Ht, pt.send("Ready", null);
+      const pt = new we(e, tt, h.port), jt = new Ar(pt, t, j, Ht, nt);
+      t._transport = jt, pt.send("Ready", null);
     });
   }).catch(t._capability.reject), t;
 }
@@ -9650,7 +9650,7 @@ class yr {
     offsetY: i = 0,
     dontFlip: n = !1
   } = {}) {
-    return new xe({
+    return new Te({
       viewBox: this.view,
       userUnit: this.userUnit,
       scale: t,
@@ -9685,7 +9685,7 @@ class yr {
     canvas: e = t.canvas,
     viewport: s,
     intent: i = "display",
-    annotationMode: n = Vt.ENABLE,
+    annotationMode: n = Wt.ENABLE,
     transform: r = null,
     background: a = null,
     optionalContentConfigPromise: o = null,
@@ -9720,7 +9720,7 @@ class yr {
         intentState: A,
         reason: C instanceof Error ? C : new Error(C)
       })) : E.capability.resolve(), this._stats && (this._stats.timeEnd("Rendering"), this._stats.timeEnd("Overall"), globalThis.Stats?.enabled && globalThis.Stats.add(this.pageNumber, this._stats));
-    }, E = new ae({
+    }, E = new oe({
       callback: S,
       params: {
         canvas: e,
@@ -9760,7 +9760,7 @@ class yr {
   }
   getOperatorList({
     intent: t = "display",
-    annotationMode: e = Vt.ENABLE,
+    annotationMode: e = Wt.ENABLE,
     printAnnotationStorage: s = null,
     isEditing: i = !1
   } = {}) {
@@ -9796,7 +9796,7 @@ class yr {
   }
   getTextContent(t = {}) {
     if (this._transport._htmlForXfa)
-      return this.getXfa().then((s) => Ee.textContent(s));
+      return this.getXfa().then((s) => _e.textContent(s));
     const e = this.streamTextContent(t);
     return new Promise(function(s, i) {
       function n() {
@@ -9931,7 +9931,7 @@ class yr {
           return;
         }
       }
-      if (t.streamReader.cancel(new Wt(e.message)).catch(() => {
+      if (t.streamReader.cancel(new Xt(e.message)).catch(() => {
       }), t.streamReader = null, !this._transport.destroyed) {
         for (const [i, n] of this._intentStates)
           if (n === t) {
@@ -9955,7 +9955,7 @@ class mt {
   static #r = !1;
   static #n = /* @__PURE__ */ new WeakMap();
   static {
-    At && (this.#r = !0, ce.workerSrc ||= "./pdf.worker.mjs"), this._isSameOrigin = (t, e) => {
+    At && (this.#r = !0, de.workerSrc ||= "./pdf.worker.mjs"), this._isSameOrigin = (t, e) => {
       const s = URL.parse(t);
       if (!s?.origin || s.origin === "null")
         return !1;
@@ -9999,7 +9999,7 @@ class mt {
     return this.#e;
   }
   #h(t) {
-    this.#i = t, this.#e = new Ae("main", "worker", t), this.#e.on("ready", () => {
+    this.#i = t, this.#e = new we("main", "worker", t), this.#e.on("ready", () => {
     }), this.#o();
   }
   #l() {
@@ -10014,7 +10014,7 @@ class mt {
       mt._isSameOrigin(window.location, t) || (t = mt._createCDNWrapper(new URL(t, window.location).href));
       const e = new Worker(t, {
         type: "module"
-      }), s = new Ae("main", "worker", e), i = () => {
+      }), s = new we("main", "worker", e), i = () => {
         n.abort(), s.destroy(), e.terminate(), this.destroyed ? this.#t.reject(new Error("Worker was destroyed")) : this.#u();
       }, n = new AbortController();
       e.addEventListener("error", () => {
@@ -10057,8 +10057,8 @@ class mt {
       }
       const e = new Pn();
       this.#i = e;
-      const s = `fake${mt.#a++}`, i = new Ae(s + "_worker", s, e);
-      t.setup(i, e), this.#e = new Ae(s, s + "_worker", e), this.#o();
+      const s = `fake${mt.#a++}`, i = new we(s + "_worker", s, e);
+      t.setup(i, e), this.#e = new we(s, s + "_worker", e), this.#o();
     }).catch((t) => {
       this.#t.reject(new Error(`Setting up fake worker failed: "${t.message}".`));
     });
@@ -10076,8 +10076,8 @@ class mt {
     return new mt(t);
   }
   static get workerSrc() {
-    if (ce.workerSrc)
-      return ce.workerSrc;
+    if (de.workerSrc)
+      return de.workerSrc;
     throw new Error('No "GlobalWorkerOptions.workerSrc" specified.');
   }
   static get #d() {
@@ -10141,7 +10141,7 @@ class Ar {
   get annotationStorage() {
     return O(this, "annotationStorage", new ks());
   }
-  getRenderingIntent(t, e = Vt.ENABLE, s = null, i = !1, n = !1) {
+  getRenderingIntent(t, e = Wt.ENABLE, s = null, i = !1, n = !1) {
     let r = _t.DISPLAY, a = ms;
     switch (t) {
       case "any":
@@ -10157,15 +10157,15 @@ class Ar {
     }
     const o = r & _t.PRINT && s instanceof Ei ? s : this.annotationStorage;
     switch (e) {
-      case Vt.DISABLE:
+      case Wt.DISABLE:
         r += _t.ANNOTATIONS_DISABLE;
         break;
-      case Vt.ENABLE:
+      case Wt.ENABLE:
         break;
-      case Vt.ENABLE_FORMS:
+      case Wt.ENABLE_FORMS:
         r += _t.ANNOTATIONS_FORMS;
         break;
-      case Vt.ENABLE_STORAGE:
+      case Wt.ENABLE_STORAGE:
         r += _t.ANNOTATIONS_STORAGE, a = o.serializable;
         break;
       default:
@@ -10193,7 +10193,7 @@ class Ar {
     this.#s.clear(), this.#a.clear(), this.#r.clear(), this.hasOwnProperty("annotationStorage") && this.annotationStorage.resetModified();
     const e = this.messageHandler.sendWithPromise("Terminate", null);
     return t.push(e), Promise.all(t).then(() => {
-      this.commonObjs.clear(), this.fontLoader.clear(), this.#e.clear(), this.filterFactory.destroy(), Et.cleanup(), this.#i?.cancelAllRequests(new Wt("Worker was terminated.")), this.messageHandler?.destroy(), this.messageHandler = null, this.destroyCapability.resolve();
+      this.commonObjs.clear(), this.fontLoader.clear(), this.#e.clear(), this.filterFactory.destroy(), Et.cleanup(), this.#i?.cancelAllRequests(new Xt("Worker was terminated.")), this.messageHandler?.destroy(), this.messageHandler = null, this.destroyCapability.resolve();
     }, this.destroyCapability.reject), this.destroyCapability.promise;
   }
   setupMessageHandler() {
@@ -10534,7 +10534,7 @@ class wr {
     return t.form || t.canvas && e?.size > 0;
   }
 }
-class ae {
+class oe {
   #t = null;
   static #e = /* @__PURE__ */ new WeakSet();
   constructor({
@@ -10566,9 +10566,9 @@ class ae {
     if (this.cancelled)
       return;
     if (this._canvas) {
-      if (ae.#e.has(this._canvas))
+      if (oe.#e.has(this._canvas))
         throw new Error("Cannot use the same canvas during multiple render() operations. Use different canvas or ensure previous operations were cancelled or completed.");
-      ae.#e.add(this._canvas);
+      oe.#e.add(this._canvas);
     }
     this._pdfBug && globalThis.StepperManager?.enabled && (this.stepper = globalThis.StepperManager.create(this._pageIndex), this.stepper.init(this.operatorList), this.stepper.nextBreakPoint = this.stepper.getNextBreakPoint());
     const {
@@ -10580,7 +10580,7 @@ class ae {
       alpha: !1,
       willReadFrequently: !this._enableHWA
     });
-    this.gfx = new he(a, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, {
+    this.gfx = new ce(a, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, {
       optionalContentConfig: e
     }, this.annotationCanvasMap, this.pageColors, r), this.gfx.beginDrawing({
       transform: i,
@@ -10590,7 +10590,7 @@ class ae {
     }), this.operatorListIdx = 0, this.graphicsReady = !0, this.graphicsReadyCallback?.();
   }
   cancel(t = null, e = 0) {
-    this.running = !1, this.cancelled = !0, this.gfx?.endDrawing(), this.#t && (window.cancelAnimationFrame(this.#t), this.#t = null), ae.#e.delete(this._canvas), t ||= new Cs(`Rendering cancelled, page ${this._pageIndex + 1}`, e), this.callback(t), this.task.onError?.(t);
+    this.running = !1, this.cancelled = !0, this.gfx?.endDrawing(), this.#t && (window.cancelAnimationFrame(this.#t), this.#t = null), oe.#e.delete(this._canvas), t ||= new Cs(`Rendering cancelled, page ${this._pageIndex + 1}`, e), this.callback(t), this.task.onError?.(t);
   }
   operatorListChanged() {
     if (!this.graphicsReady) {
@@ -10608,11 +10608,11 @@ class ae {
     }) : Promise.resolve().then(this._nextBound).catch(this._cancelBound);
   }
   async _next() {
-    this.cancelled || (this.operatorListIdx = this.gfx.executeOperatorList(this.operatorList, this.operatorListIdx, this._continueBound, this.stepper, this._operationsFilter), this.operatorListIdx === this.operatorList.argsArray.length && (this.running = !1, this.operatorList.lastChunk && (this.gfx.endDrawing(), ae.#e.delete(this._canvas), this.callback())));
+    this.cancelled || (this.operatorListIdx = this.gfx.executeOperatorList(this.operatorList, this.operatorListIdx, this._continueBound, this.stepper, this._operationsFilter), this.operatorListIdx === this.operatorList.argsArray.length && (this.running = !1, this.operatorList.lastChunk && (this.gfx.endDrawing(), oe.#e.delete(this._canvas), this.callback())));
   }
 }
 const vr = "5.4.624", Sr = "384c6208b";
-class Mt {
+class Dt {
   #t = null;
   #e = null;
   #i;
@@ -10625,13 +10625,13 @@ class Mt {
   #l = null;
   static #u = null;
   static get _keyboardManager() {
-    return O(this, "_keyboardManager", new Pe([[["Escape", "mac+Escape"], Mt.prototype._hideDropdownFromKeyboard], [[" ", "mac+ "], Mt.prototype._colorSelectFromKeyboard], [["ArrowDown", "ArrowRight", "mac+ArrowDown", "mac+ArrowRight"], Mt.prototype._moveToNext], [["ArrowUp", "ArrowLeft", "mac+ArrowUp", "mac+ArrowLeft"], Mt.prototype._moveToPrevious], [["Home", "mac+Home"], Mt.prototype._moveToBeginning], [["End", "mac+End"], Mt.prototype._moveToEnd]]));
+    return O(this, "_keyboardManager", new ke([[["Escape", "mac+Escape"], Dt.prototype._hideDropdownFromKeyboard], [[" ", "mac+ "], Dt.prototype._colorSelectFromKeyboard], [["ArrowDown", "ArrowRight", "mac+ArrowDown", "mac+ArrowRight"], Dt.prototype._moveToNext], [["ArrowUp", "ArrowLeft", "mac+ArrowUp", "mac+ArrowLeft"], Dt.prototype._moveToPrevious], [["Home", "mac+Home"], Dt.prototype._moveToBeginning], [["End", "mac+End"], Dt.prototype._moveToEnd]]));
   }
   constructor({
     editor: t = null,
     uiManager: e = null
   }) {
-    t ? (this.#r = !1, this.#n = t) : this.#r = !0, this.#l = t?._uiManager || e, this.#o = this.#l._eventBus, this.#i = t?.color?.toUpperCase() || this.#l?.highlightColors.values().next().value || "#FFFF98", Mt.#u ||= Object.freeze({
+    t ? (this.#r = !1, this.#n = t) : this.#r = !0, this.#l = t?._uiManager || e, this.#o = this.#l._eventBus, this.#i = t?.color?.toUpperCase() || this.#l?.highlightColors.values().next().value || "#FFFF98", Dt.#u ||= Object.freeze({
       blue: "pdfjs-editor-colorpicker-blue",
       green: "pdfjs-editor-colorpicker-green",
       pink: "pdfjs-editor-colorpicker-pink",
@@ -10657,12 +10657,12 @@ class Mt {
   }
   #d() {
     const t = document.createElement("div"), e = this.#l._signal;
-    t.addEventListener("contextmenu", Dt, {
+    t.addEventListener("contextmenu", It, {
       signal: e
     }), t.className = "dropdown", t.role = "listbox", t.ariaMultiSelectable = "false", t.ariaOrientation = "vertical", t.setAttribute("data-l10n-id", "pdfjs-editor-colorpicker-dropdown"), this.#n && (t.id = `${this.#n.id}_colorpicker_dropdown`);
     for (const [s, i] of this.#l.highlightColors) {
       const n = document.createElement("button");
-      n.tabIndex = "0", n.role = "option", n.setAttribute("data-color", i), n.title = s, n.setAttribute("data-l10n-id", Mt.#u[s]);
+      n.tabIndex = "0", n.role = "option", n.setAttribute("data-color", i), n.title = s, n.setAttribute("data-l10n-id", Dt.#u[s]);
       const r = document.createElement("span");
       n.append(r), r.className = "swatch", r.style.backgroundColor = i, n.ariaSelected = i === this.#i, n.addEventListener("click", this.#f.bind(this, i), {
         signal: e
@@ -10720,7 +10720,7 @@ class Mt {
     this.#s.lastElementChild?.focus();
   }
   #m(t) {
-    Mt._keyboardManager.exec(this, t);
+    Dt._keyboardManager.exec(this, t);
   }
   #g(t) {
     if (this.#p) {
@@ -10768,13 +10768,13 @@ class Mt {
     this.#t?.remove(), this.#t = null, this.#e = null, this.#s?.remove(), this.#s = null;
   }
 }
-class _e {
+class Ce {
   #t = null;
   #e = null;
   #i = null;
   static #s = null;
   constructor(t) {
-    this.#e = t, this.#i = t._uiManager, _e.#s ||= Object.freeze({
+    this.#e = t, this.#i = t._uiManager, Ce.#s ||= Object.freeze({
       freetext: "pdfjs-editor-color-picker-free-text-input",
       ink: "pdfjs-editor-color-picker-ink-input"
     });
@@ -10787,7 +10787,7 @@ class _e {
       colorType: e,
       color: s
     } = this.#e, i = this.#t = document.createElement("input");
-    return i.type = "color", i.value = s || "#000000", i.className = "basicColorPicker", i.tabIndex = 0, i.setAttribute("data-l10n-id", _e.#s[t]), i.addEventListener("input", () => {
+    return i.type = "color", i.value = s || "#000000", i.className = "basicColorPicker", i.tabIndex = 0, i.setAttribute("data-l10n-id", Ce.#s[t]), i.addEventListener("input", () => {
       this.#i.updateParams(e, i.value);
     }, {
       signal: this.#i._signal
@@ -10805,7 +10805,7 @@ class _e {
 function ui(d) {
   return Math.floor(Math.max(0, Math.min(1, d)) * 255).toString(16).padStart(2, "0");
 }
-function me(d) {
+function be(d) {
   return Math.max(0, Math.min(255, 255 * d));
 }
 class fi {
@@ -10819,7 +10819,7 @@ class fi {
     return ["RGB", t, t, t];
   }
   static G_rgb([t]) {
-    return t = me(t), [t, t, t];
+    return t = be(t), [t, t, t];
   }
   static G_HTML([t]) {
     const e = ui(t);
@@ -10829,7 +10829,7 @@ class fi {
     return ["G", 0.3 * t + 0.59 * e + 0.11 * s];
   }
   static RGB_rgb(t) {
-    return t.map(me);
+    return t.map(be);
   }
   static RGB_HTML(t) {
     return `#${t.map(ui).join("")}`;
@@ -10844,7 +10844,7 @@ class fi {
     return ["RGB", 1 - Math.min(1, t + i), 1 - Math.min(1, s + i), 1 - Math.min(1, e + i)];
   }
   static CMYK_rgb([t, e, s, i]) {
-    return [me(1 - Math.min(1, t + i)), me(1 - Math.min(1, s + i)), me(1 - Math.min(1, e + i))];
+    return [be(1 - Math.min(1, t + i)), be(1 - Math.min(1, s + i)), be(1 - Math.min(1, e + i))];
   }
   static CMYK_HTML(t) {
     const e = this.CMYK_RGB(t).slice(1);
@@ -10873,10 +10873,10 @@ class Er {
 }
 class ze extends Er {
   _createSVG(t) {
-    return document.createElementNS(jt, t);
+    return document.createElementNS($t, t);
   }
 }
-const _r = 9, Qt = /* @__PURE__ */ new WeakSet(), Cr = (/* @__PURE__ */ new Date()).getTimezoneOffset() * 60 * 1e3;
+const _r = 9, Jt = /* @__PURE__ */ new WeakSet(), Cr = (/* @__PURE__ */ new Date()).getTimezoneOffset() * 60 * 1e3;
 class hs {
   static create(t) {
     switch (t.data.annotationType) {
@@ -10895,7 +10895,7 @@ class hs {
           case "Sig":
             return new kr(t);
         }
-        return new Zt(t);
+        return new te(t);
       case lt.POPUP:
         return new ws(t);
       case lt.FREETEXT:
@@ -11007,7 +11007,7 @@ class it {
     const {
       data: t
     } = this;
-    return this.annotationStorage.getRawValue(`${ve}${t.id}`)?.popup?.contents || t.contentsObj?.str || "";
+    return this.annotationStorage.getRawValue(`${Se}${t.id}`)?.popup?.contents || t.contentsObj?.str || "";
   }
   set commentText(t) {
     const {
@@ -11018,7 +11018,7 @@ class it {
     };
     this.annotationStorage.updateEditor(e.id, {
       popup: s
-    }) || this.annotationStorage.setValue(`${ve}${e.id}`, {
+    }) || this.annotationStorage.setValue(`${Se}${e.id}`, {
       id: e.id,
       annotationType: e.annotationType,
       page: this.parent.page,
@@ -11077,7 +11077,7 @@ class it {
         viewport: i
       }
     } = this, n = document.createElement("section");
-    n.setAttribute("data-annotation-id", e.id), !(this instanceof Zt) && !(this instanceof Rs) && (n.tabIndex = 0);
+    n.setAttribute("data-annotation-id", e.id), !(this instanceof te) && !(this instanceof Rs) && (n.tabIndex = 0);
     const {
       style: r
     } = n;
@@ -11102,19 +11102,19 @@ class it {
         r.borderRadius = A;
       }
       switch (e.borderStyle.style) {
-        case ee.SOLID:
+        case se.SOLID:
           r.borderStyle = "solid";
           break;
-        case ee.DASHED:
+        case se.DASHED:
           r.borderStyle = "dashed";
           break;
-        case ee.BEVELED:
+        case se.BEVELED:
           N("Unimplemented border style: beveled");
           break;
-        case ee.INSET:
+        case se.INSET:
           N("Unimplemented border style: inset");
           break;
-        case ee.UNDERLINE:
+        case se.UNDERLINE:
           r.borderBottomStyle = "solid";
           break;
       }
@@ -11328,7 +11328,7 @@ class it {
           if (n === -1 || r === e)
             continue;
           const o = typeof a == "string" ? a : null, l = document.querySelector(`[data-element-id="${r}"]`);
-          if (l && !Qt.has(l)) {
+          if (l && !Jt.has(l)) {
             N(`_getElementsByName - element not allowed: ${r}`);
             continue;
           }
@@ -11344,7 +11344,7 @@ class it {
       const {
         exportValue: n
       } = i, r = i.getAttribute("data-element-id");
-      r !== e && Qt.has(i) && s.push({
+      r !== e && Jt.has(i) && s.push({
         id: r,
         exportValue: n,
         domElement: i
@@ -11538,7 +11538,7 @@ class Rs extends it {
         }
         const u = document.querySelector(`[data-element-id="${c}"]`);
         if (u) {
-          if (!Qt.has(u)) {
+          if (!Jt.has(u)) {
             N(`_bindResetFormAction - element not allowed: ${c}`);
             continue;
           }
@@ -11570,7 +11570,7 @@ class Tr extends it {
     })), !this.data.popupRef && this.hasPopupData && (this.hasOwnCommentButton = !0, this._createPopup()), this.container.append(t), this.container;
   }
 }
-class Zt extends it {
+class te extends it {
   render() {
     return this.container;
   }
@@ -11641,7 +11641,7 @@ class Zt extends it {
     e ? t.setAttribute("required", !0) : t.removeAttribute("required"), t.setAttribute("aria-required", e);
   }
 }
-class Pr extends Zt {
+class Pr extends te {
   constructor(t) {
     const e = t.renderForms || t.data.hasOwnCanvas || !t.data.hasAppearance && !!t.data.fieldValue;
     super(t, {
@@ -11678,7 +11678,7 @@ class Pr extends Zt {
         commitKey: 1,
         focused: !1
       };
-      this.data.multiLine ? (s = document.createElement("textarea"), s.textContent = a ?? n, this.data.doNotScroll && (s.style.overflowY = "hidden")) : (s = document.createElement("input"), s.type = this.data.password ? "password" : "text", s.setAttribute("value", a ?? n), this.data.doNotScroll && (s.style.overflowX = "hidden")), this.data.hasOwnCanvas && (s.hidden = !0), Qt.add(s), this.contentElement = s, s.setAttribute("data-element-id", e), s.disabled = this.data.readOnly, s.name = this.data.fieldName, s.tabIndex = 0;
+      this.data.multiLine ? (s = document.createElement("textarea"), s.textContent = a ?? n, this.data.doNotScroll && (s.style.overflowY = "hidden")) : (s = document.createElement("input"), s.type = this.data.password ? "password" : "text", s.setAttribute("value", a ?? n), this.data.doNotScroll && (s.style.overflowX = "hidden")), this.data.hasOwnCanvas && (s.hidden = !0), Jt.add(s), this.contentElement = s, s.setAttribute("data-element-id", e), s.disabled = this.data.readOnly, s.name = this.data.fieldName, s.tabIndex = 0;
       const {
         datetimeFormat: l,
         datetimeType: h,
@@ -11871,14 +11871,14 @@ class Pr extends Zt {
     return this._setTextStyle(s), this._setBackgroundColor(s), this._setDefaultPropertiesFromJS(s), this.container.append(s), this.container;
   }
 }
-class kr extends Zt {
+class kr extends te {
   constructor(t) {
     super(t, {
       isRenderable: !!t.data.hasOwnCanvas
     });
   }
 }
-class Mr extends Zt {
+class Mr extends te {
   constructor(t) {
     super(t, {
       isRenderable: t.renderForms
@@ -11893,7 +11893,7 @@ class Mr extends Zt {
       value: i
     })), this.container.classList.add("buttonWidgetAnnotation", "checkBox");
     const n = document.createElement("input");
-    return Qt.add(n), n.setAttribute("data-element-id", s), n.disabled = e.readOnly, this._setRequired(n, this.data.required), n.type = "checkbox", n.name = e.fieldName, i && n.setAttribute("checked", !0), n.setAttribute("exportValue", e.exportValue), n.tabIndex = 0, n.addEventListener("change", (r) => {
+    return Jt.add(n), n.setAttribute("data-element-id", s), n.disabled = e.readOnly, this._setRequired(n, this.data.required), n.type = "checkbox", n.name = e.fieldName, i && n.setAttribute("checked", !0), n.setAttribute("exportValue", e.exportValue), n.tabIndex = 0, n.addEventListener("change", (r) => {
       const {
         name: a,
         checked: o
@@ -11922,7 +11922,7 @@ class Mr extends Zt {
     }), this._setEventListeners(n, null, [["change", "Validate"], ["change", "Action"], ["focus", "Focus"], ["blur", "Blur"], ["mousedown", "Mouse Down"], ["mouseenter", "Mouse Enter"], ["mouseleave", "Mouse Exit"], ["mouseup", "Mouse Up"]], (r) => r.target.checked)), this._setBackgroundColor(n), this._setDefaultPropertiesFromJS(n), this.container.append(n), this.container;
   }
 }
-class ji extends Zt {
+class ji extends te {
   constructor(t) {
     super(t, {
       isRenderable: t.renderForms
@@ -11942,7 +11942,7 @@ class ji extends Zt {
           value: !1
         });
     const n = document.createElement("input");
-    if (Qt.add(n), n.setAttribute("data-element-id", s), n.disabled = e.readOnly, this._setRequired(n, this.data.required), n.type = "radio", n.name = e.fieldName, i && n.setAttribute("checked", !0), n.tabIndex = 0, n.addEventListener("change", (r) => {
+    if (Jt.add(n), n.setAttribute("data-element-id", s), n.disabled = e.readOnly, this._setRequired(n, this.data.required), n.type = "radio", n.name = e.fieldName, i && n.setAttribute("checked", !0), n.tabIndex = 0, n.addEventListener("change", (r) => {
       const {
         name: a,
         checked: o
@@ -11992,7 +11992,7 @@ class Dr extends Rs {
     })), t;
   }
 }
-class Ir extends Zt {
+class Ir extends te {
   constructor(t) {
     super(t, {
       isRenderable: t.renderForms
@@ -12003,7 +12003,7 @@ class Ir extends Zt {
     const t = this.annotationStorage, e = this.data.id, s = t.getValue(e, {
       value: this.data.fieldValue
     }), i = document.createElement("select");
-    Qt.add(i), i.setAttribute("data-element-id", e), i.disabled = this.data.readOnly, this._setRequired(i, this.data.required), i.name = this.data.fieldName, i.tabIndex = 0;
+    Jt.add(i), i.setAttribute("data-element-id", e), i.disabled = this.data.readOnly, this._setRequired(i, this.data.required), i.name = this.data.fieldName, i.tabIndex = 0;
     let n = this.data.combo && this.data.options.length > 0;
     this.data.combo || (i.size = this.data.options.length, this.data.multiSelect && (i.multiple = !0)), i.addEventListener("resetform", (h) => {
       const c = this.data.defaultFieldValue;
@@ -12171,7 +12171,7 @@ class ws extends it {
     const e = this.popup = this.#t(), s = [];
     for (const i of this.elements)
       i.popup = e, i.container.ariaHasPopup = "dialog", s.push(i.data.id), i.addHighlightArea();
-    return this.container.setAttribute("aria-controls", s.map((i) => `${ne}${i}`).join(",")), this.container;
+    return this.container.setAttribute("aria-controls", s.map((i) => `${re}${i}`).join(",")), this.container;
   }
 }
 class Lr {
@@ -12940,7 +12940,7 @@ class Ns {
     const {
       annotations: e
     } = t, s = this.div;
-    Kt(s, this.viewport);
+    Qt(s, this.viewport);
     const i = /* @__PURE__ */ new Map(), n = [], r = {
       data: null,
       layer: s,
@@ -12991,7 +12991,7 @@ class Ns {
       if (!l.isRenderable)
         continue;
       const h = l.render();
-      l.contentElement.id = `${ne}${a.id}`, a.hidden && (h.style.visibility = "hidden"), o.at(-1).container.after(h);
+      l.contentElement.id = `${re}${a.id}`, a.hidden && (h.style.visibility = "hidden"), o.at(-1).container.after(h);
     }
     this.#l();
   }
@@ -13008,7 +13008,7 @@ class Ns {
           id: i
         }
       } of this.#n) {
-        const n = s.id = `${ne}${i}`;
+        const n = s.id = `${re}${i}`;
         t.push(this.#a?.getAriaAttributes(n).then((r) => {
           if (r)
             for (const [a, o] of r)
@@ -13055,7 +13055,7 @@ class Ns {
     for (const s of t) {
       s.borderStyle ||= Ns._defaultBorderStyle, e.data = s;
       const i = hs.create(e);
-      i.isRenderable && (i.render(), i.contentElement.id = `${ne}${s.id}`, this.#n.push(i));
+      i.isRenderable && (i.render(), i.contentElement.id = `${re}${s.id}`, this.#n.push(i));
     }
     await this.#h();
   }
@@ -13063,7 +13063,7 @@ class Ns {
     viewport: t
   }) {
     const e = this.div;
-    this.viewport = t, Kt(e, {
+    this.viewport = t, Qt(e, {
       rotation: t.rotation
     }), this.#l(), e.hidden = !1;
   }
@@ -13110,7 +13110,7 @@ class Ns {
       linkService: this.#r,
       annotationStorage: this.#i
     });
-    return n.render(), n.contentElement.id = `${ne}${s}`, n.createOrUpdatePopup(), this.#n.push(n), n;
+    return n.render(), n.contentElement.id = `${re}${s}`, n.createOrUpdatePopup(), this.#n.push(n), n;
   }
   removeAnnotation(t) {
     const e = this.#n.findIndex((i) => i.data.id === t);
@@ -13133,14 +13133,14 @@ class Ns {
     return O(this, "_defaultBorderStyle", Object.freeze({
       width: 1,
       rawWidth: 1,
-      style: ee.SOLID,
+      style: se.SOLID,
       dashArray: [3],
       horizontalCornerRadius: 0,
       verticalCornerRadius: 0
     }));
   }
 }
-const Oe = /\r\n?|\n/g;
+const Be = /\r\n?|\n/g;
 class ut extends L {
   #t = "";
   #e = `${this.id}-editor`;
@@ -13152,8 +13152,8 @@ class ut extends L {
   static _defaultColor = null;
   static _defaultFontSize = 10;
   static get _keyboardManager() {
-    const t = ut.prototype, e = (n) => n.isEmpty(), s = Xt.TRANSLATE_SMALL, i = Xt.TRANSLATE_BIG;
-    return O(this, "_keyboardManager", new Pe([[["ctrl+s", "mac+meta+s", "ctrl+p", "mac+meta+p"], t.commitOrRemove, {
+    const t = ut.prototype, e = (n) => n.isEmpty(), s = Yt.TRANSLATE_SMALL, i = Yt.TRANSLATE_BIG;
+    return O(this, "_keyboardManager", new ke([[["ctrl+s", "mac+meta+s", "ctrl+p", "mac+meta+p"], t.commitOrRemove, {
       bubbles: !0
     }], [["ctrl+Enter", "mac+meta+Enter", "Escape", "mac+Escape"], t.commitOrRemove], [["ArrowLeft", "mac+ArrowLeft"], t._translateEmpty, {
       args: [-s, 0],
@@ -13221,7 +13221,7 @@ class ut extends L {
     return [[H.FREETEXT_SIZE, this.#s], [H.FREETEXT_COLOR, this.color]];
   }
   get toolbarButtons() {
-    return this._colorPicker ||= new _e(this), [["colorPicker", this._colorPicker]];
+    return this._colorPicker ||= new Ce(this), [["colorPicker", this._colorPicker]];
   }
   get colorType() {
     return H.FREETEXT_COLOR;
@@ -13419,7 +13419,7 @@ class ut extends L {
     return this.div;
   }
   static #h(t) {
-    return (t.nodeType === Node.TEXT_NODE ? t.nodeValue : t.innerText).replaceAll(Oe, "");
+    return (t.nodeType === Node.TEXT_NODE ? t.nodeValue : t.innerText).replaceAll(Be, "");
   }
   editorDivPaste(t) {
     const e = t.clipboardData || window.clipboardData, {
@@ -13428,7 +13428,7 @@ class ut extends L {
     if (s.length === 1 && s[0] === "text/plain")
       return;
     t.preventDefault();
-    const i = ut.#d(e.getData("text") || "").replaceAll(Oe, `
+    const i = ut.#d(e.getData("text") || "").replaceAll(Be, `
 `);
     if (!i)
       return;
@@ -13448,7 +13448,7 @@ class ut extends L {
     } = r, l = [], h = [];
     if (a.nodeType === Node.TEXT_NODE) {
       const f = a.parentElement;
-      if (h.push(a.nodeValue.slice(o).replaceAll(Oe, "")), f !== this.editorDiv) {
+      if (h.push(a.nodeValue.slice(o).replaceAll(Be, "")), f !== this.editorDiv) {
         let g = l;
         for (const p of this.editorDiv.childNodes) {
           if (p === f) {
@@ -13458,7 +13458,7 @@ class ut extends L {
           g.push(ut.#h(p));
         }
       }
-      l.push(a.nodeValue.slice(0, o).replaceAll(Oe, ""));
+      l.push(a.nodeValue.slice(0, o).replaceAll(Be, ""));
     } else if (a === this.editorDiv) {
       let f = l, g = 0;
       for (const p of this.editorDiv.childNodes)
@@ -13659,7 +13659,7 @@ class M {
     return [(t + 5 * s) / 6, (e + 5 * i) / 6, (5 * s + n) / 6, (5 * i + r) / 6, (s + n) / 2, (i + r) / 2];
   }
 }
-class qt {
+class Kt {
   #t;
   #e = [];
   #i;
@@ -13675,12 +13675,12 @@ class qt {
   #f = [];
   static #m = 8;
   static #g = 2;
-  static #c = qt.#m + qt.#g;
+  static #c = Kt.#m + Kt.#g;
   constructor({
     x: t,
     y: e
   }, s, i, n, r, a = 0) {
-    this.#t = s, this.#d = n * i, this.#s = r, this.#r.set([NaN, NaN, NaN, NaN, t, e], 6), this.#i = a, this.#l = qt.#m * i, this.#h = qt.#c * i, this.#u = i, this.#f.push(t, e);
+    this.#t = s, this.#d = n * i, this.#s = r, this.#r.set([NaN, NaN, NaN, NaN, t, e], 6), this.#i = a, this.#l = Kt.#m * i, this.#h = Kt.#c * i, this.#u = i, this.#f.push(t, e);
   }
   isEmpty() {
     return isNaN(this.#r[8]);
@@ -13840,7 +13840,7 @@ class Wi extends M {
     return this.#e;
   }
   newOutliner(t, e, s, i, n, r = 0) {
-    return new qt(t, e, s, i, n, r);
+    return new Kt(t, e, s, i, n, r);
   }
   getNewOutline(t, e) {
     const [s, i, n, r] = this.#e, [a, o, l, h] = this.#t, c = n * l, u = r * h, f = s * l + a, g = i * h + o, p = this.newOutliner({
@@ -14016,7 +14016,7 @@ class zr extends M {
     return ["highlightOutline"];
   }
 }
-class Ss extends qt {
+class Ss extends Kt {
   newFreeDrawOutline(t, e, s, i, n, r) {
     return new Gr(t, e, s, i, n, r);
   }
@@ -14055,7 +14055,7 @@ class at extends L {
   static _freeHighlightClipId = "";
   static get _keyboardManager() {
     const t = at.prototype;
-    return O(this, "_keyboardManager", new Pe([[["ArrowLeft", "mac+ArrowLeft"], t._moveCaret, {
+    return O(this, "_keyboardManager", new ke([[["ArrowLeft", "mac+ArrowLeft"], t._moveCaret, {
       args: [0]
     }], [["ArrowRight", "mac+ArrowRight"], t._moveCaret, {
       args: [1]
@@ -14250,7 +14250,7 @@ class at extends L {
     }, !0);
   }
   get toolbarButtons() {
-    return this._uiManager.highlightColors ? [["colorPicker", this.#a = new Mt({
+    return this._uiManager.highlightColors ? [["colorPicker", this.#a = new Dt({
       editor: this
     })]] : super.toolbarButtons;
   }
@@ -14466,7 +14466,7 @@ class at extends L {
       capture: !0,
       passive: !1,
       signal: c
-    }), window.addEventListener("contextmenu", Dt, {
+    }), window.addEventListener("contextmenu", It, {
       signal: c
     }), s.addEventListener("pointermove", this.#R.bind(this, t), {
       signal: c
@@ -15003,7 +15003,7 @@ class V extends L {
       capture: !0,
       passive: !1,
       signal: g
-    }), window.addEventListener("contextmenu", Dt, {
+    }), window.addEventListener("contextmenu", It, {
       signal: g
     }), n.addEventListener("pointermove", this._drawMove.bind(this), {
       signal: g
@@ -15119,7 +15119,7 @@ class Vr {
   #r;
   #n = "";
   #o = 0;
-  #h = new ke();
+  #h = new Me();
   #l;
   #u;
   constructor(t, e, s, i, n, r) {
@@ -15236,7 +15236,7 @@ class Vr {
     };
   }
 }
-class ke extends M {
+class Me extends M {
   #t;
   #e = 0;
   #i;
@@ -15602,7 +15602,7 @@ class Os extends V {
     return new Vr(t, e, s, i, n, this._defaultDrawingOptions["stroke-width"]);
   }
   static deserializeDraw(t, e, s, i, n, r) {
-    return ke.deserialize(t, e, s, i, n, r);
+    return Me.deserialize(t, e, s, i, n, r);
   }
   static async deserialize(t, e, s) {
     let i = null;
@@ -15656,7 +15656,7 @@ class Os extends V {
     return n._initialData = i, t.comment && n.setCommentData(t), n;
   }
   get toolbarButtons() {
-    return this._colorPicker ||= new _e(this), [["colorPicker", this._colorPicker]];
+    return this._colorPicker ||= new Ce(this), [["colorPicker", this._colorPicker]];
   }
   get colorType() {
     return H.INK_COLOR;
@@ -15742,14 +15742,14 @@ class Os extends V {
     }), null;
   }
 }
-class Es extends ke {
+class Es extends Me {
   toSVGPath() {
     let t = super.toSVGPath();
     return t.endsWith("Z") || (t += "Z"), t;
   }
 }
-const Be = 8, be = 3;
-class ie {
+const Ue = 8, ye = 3;
+class ne {
   static #t = {
     maxDim: 512,
     sigmaSFactor: 0.02,
@@ -16039,7 +16039,7 @@ class ie {
     }
     if (u.length === 0)
       return null;
-    const m = a ? new Es() : new ke();
+    const m = a ? new Es() : new Me();
     return m.build(u, e, s, 1, i, a ? 0 : c, n), {
       outline: m,
       newCurves: b,
@@ -16066,7 +16066,7 @@ class ie {
     }
     let l;
     r >= -128 && a <= 127 ? l = Int8Array : r >= -32768 && a <= 32767 ? l = Int16Array : l = Int32Array;
-    const h = t.length, c = Be + be * h, u = new Uint32Array(c);
+    const h = t.length, c = Ue + ye * h, u = new Uint32Array(c);
     let f = 0;
     u[f++] = c * Uint32Array.BYTES_PER_ELEMENT + (o - 2 * h) * l.BYTES_PER_ELEMENT, u[f++] = 0, u[f++] = i, u[f++] = n, u[f++] = e ? 0 : 1, u[f++] = Math.max(0, Math.floor(s ?? 0)), u[f++] = h, u[f++] = l.BYTES_PER_ELEMENT;
     for (const y of t)
@@ -16100,7 +16100,7 @@ class ie {
       const o = new Uint32Array(r.buffer, 0, r.length >> 2), l = o[1];
       if (l !== 0)
         throw new Error(`Invalid version: ${l}`);
-      const h = o[2], c = o[3], u = o[4] === 0, f = o[5], g = o[6], p = o[7], b = [], m = (Be + be * g) * Uint32Array.BYTES_PER_ELEMENT;
+      const h = o[2], c = o[3], u = o[4] === 0, f = o[5], g = o[6], p = o[7], b = [], m = (Ue + ye * g) * Uint32Array.BYTES_PER_ELEMENT;
       let A;
       switch (p) {
         case Int8Array.BYTES_PER_ELEMENT:
@@ -16115,10 +16115,10 @@ class ie {
       }
       a = 0;
       for (let y = 0; y < g; y++) {
-        const v = o[be * y + Be], w = new Float32Array(v + 2);
+        const v = o[ye * y + Ue], w = new Float32Array(v + 2);
         b.push(w);
-        for (let S = 0; S < be - 1; S++)
-          w[S] = o[be * y + Be + S + 1];
+        for (let S = 0; S < ye - 1; S++)
+          w[S] = o[ye * y + Ue + S + 1];
         for (let S = 0; S < v; S++)
           w[S + 2] = w[S] + A[a++];
       }
@@ -16158,7 +16158,7 @@ class Us extends es {
     return t.updateAll(this), t;
   }
 }
-class Nt extends V {
+class Ot extends V {
   #t = !1;
   #e = null;
   #i = null;
@@ -16230,12 +16230,12 @@ class Nt extends V {
             pageHeight: c
           },
           rotation: u
-        } = this.parent.viewport, f = ie.processDrawnLines({
+        } = this.parent.viewport, f = ne.processDrawnLines({
           lines: i,
           pageWidth: h,
           pageHeight: c,
           rotation: u,
-          innerMargin: Nt._INNER_MARGIN,
+          innerMargin: Ot._INNER_MARGIN,
           mustSmooth: n,
           areContours: r
         });
@@ -16273,7 +16273,7 @@ class Nt extends V {
       thickness: s,
       width: i,
       height: n
-    } = this.#i, r = Math.max(i, n), a = ie.processDrawnLines({
+    } = this.#i, r = Math.max(i, n), a = ne.processDrawnLines({
       lines: {
         curves: t.map((o) => ({
           points: o
@@ -16306,7 +16306,7 @@ class Nt extends V {
     } = this.#i = t;
     this.#t = a instanceof Es, this.description = s;
     let o;
-    this.#t ? o = Nt.getDefaultDrawingOptions() : (o = Nt._defaultDrawnSignatureOptions.clone(), o.updateProperties({
+    this.#t ? o = Ot.getDefaultDrawingOptions() : (o = Ot._defaultDrawnSignatureOptions.clone(), o.updateProperties({
       "stroke-width": a.thickness
     })), this._addOutlines({
       drawOutlines: a,
@@ -16330,7 +16330,7 @@ class Nt extends V {
       },
       rotation: i
     } = this.parent.viewport;
-    return ie.process(t, e, s, i, Nt._INNER_MARGIN);
+    return ne.process(t, e, s, i, Ot._INNER_MARGIN);
   }
   getFromText(t, e) {
     const {
@@ -16340,7 +16340,7 @@ class Nt extends V {
       },
       rotation: n
     } = this.parent.viewport;
-    return ie.extractContoursFromText(t, e, s, i, n, Nt._INNER_MARGIN);
+    return ne.extractContoursFromText(t, e, s, i, n, Ot._INNER_MARGIN);
   }
   getDrawnSignature(t) {
     const {
@@ -16350,12 +16350,12 @@ class Nt extends V {
       },
       rotation: i
     } = this.parent.viewport;
-    return ie.processDrawnLines({
+    return ne.processDrawnLines({
       lines: t,
       pageWidth: e,
       pageHeight: s,
       rotation: i,
-      innerMargin: Nt._INNER_MARGIN,
+      innerMargin: Ot._INNER_MARGIN,
       mustSmooth: !1,
       areContours: !1
     });
@@ -16364,7 +16364,7 @@ class Nt extends V {
     areContours: t,
     thickness: e
   }) {
-    t ? this._drawingOptions = Nt.getDefaultDrawingOptions() : (this._drawingOptions = Nt._defaultDrawnSignatureOptions.clone(), this._drawingOptions.updateProperties({
+    t ? this._drawingOptions = Ot.getDefaultDrawingOptions() : (this._drawingOptions = Ot._defaultDrawnSignatureOptions.clone(), this._drawingOptions.updateProperties({
       "stroke-width": e
     }));
   }
@@ -16393,7 +16393,7 @@ class Nt extends V {
     }), n;
   }
   static deserializeDraw(t, e, s, i, n, r) {
-    return r.areContours ? Es.deserialize(t, e, s, i, n, r) : ke.deserialize(t, e, s, i, n, r);
+    return r.areContours ? Es.deserialize(t, e, s, i, n, r) : Me.deserialize(t, e, s, i, n, r);
   }
   static async deserialize(t, e, s) {
     const i = await super.deserialize(t, e, s);
@@ -16632,7 +16632,7 @@ class Wr extends L {
     const {
       width: i,
       height: n
-    } = this.#t, r = new Bt();
+    } = this.#t, r = new Ut();
     let a = this.#t, o = i, l = n, h = null;
     if (e) {
       if (i > e || n > e) {
@@ -16692,7 +16692,7 @@ class Wr extends L {
     const [t, e] = this.parentDimensions, {
       width: s,
       height: i
-    } = this, n = new Bt(), r = Math.ceil(s * t * n.sx), a = Math.ceil(i * e * n.sy), o = this.#n;
+    } = this, n = new Ut(), r = Math.ceil(s * t * n.sx), a = Math.ceil(i * e * n.sy), o = this.#n;
     if (!o || o.width === r && o.height === a)
       return;
     o.width = r, o.height = a;
@@ -16713,7 +16713,7 @@ class Wr extends L {
       } = this.#t, e.getContext("2d").drawImage(this.#t, 0, 0), e.toDataURL();
     }
     if (this.#l) {
-      const [e, s] = this.pageDimensions, i = Math.round(this.width * e * de.PDF_TO_CSS_UNITS), n = Math.round(this.height * s * de.PDF_TO_CSS_UNITS), r = new OffscreenCanvas(i, n);
+      const [e, s] = this.pageDimensions, i = Math.round(this.width * e * ue.PDF_TO_CSS_UNITS), n = Math.round(this.height * s * ue.PDF_TO_CSS_UNITS), r = new OffscreenCanvas(i, n);
       return r.getContext("2d").drawImage(this.#t, 0, 0, this.#t.width, this.#t.height, 0, 0, i, n), r.transferToImageBitmap();
     }
     return structuredClone(this.#t);
@@ -16746,7 +16746,7 @@ class Wr extends L {
         id: x,
         bitmap: U
       } = s.imageManager.getFromCanvas(_.id, P), P.remove()) : (n = !0, t._hasNoCanvas = !0);
-      const K = (await e._structTree.getAriaAttributes(`${ne}${m}`))?.get("aria-label") || "";
+      const K = (await e._structTree.getAriaAttributes(`${re}${m}`))?.get("aria-label") || "";
       i = t = {
         annotationType: B.STAMP,
         bitmapId: x,
@@ -16838,7 +16838,7 @@ class Wr extends L {
     }), null);
   }
 }
-class $t {
+class zt {
   #t;
   #e = !1;
   #i = null;
@@ -16856,7 +16856,7 @@ class $t {
   #g = -1;
   #c;
   static _initialized = !1;
-  static #p = new Map([ut, Os, Wr, at, Nt].map((t) => [t._editorType, t]));
+  static #p = new Map([ut, Os, Wr, at, Ot].map((t) => [t._editorType, t]));
   constructor({
     uiManager: t,
     pageIndex: e,
@@ -16869,9 +16869,9 @@ class $t {
     viewport: l,
     l10n: h
   }) {
-    const c = [...$t.#p.values()];
-    if (!$t._initialized) {
-      $t._initialized = !0;
+    const c = [...zt.#p.values()];
+    if (!zt._initialized) {
+      zt._initialized = !0;
       for (const u of c)
         u.initialize(h, t);
     }
@@ -16911,7 +16911,7 @@ class $t {
       e.toggle("commentEditing", !0);
     else {
       e.toggle("commentEditing", !1);
-      for (const s of $t.#p.values())
+      for (const s of zt.#p.values())
         e.toggle(`${s._type}Editing`, t === s._editorType);
     }
     this.div.hidden = !1;
@@ -16981,7 +16981,7 @@ class $t {
         if (c.toggle("getElements", !1), !this.div.contains(u[0]))
           return;
         let f;
-        const g = new RegExp(`^${ve}[0-9]+$`);
+        const g = new RegExp(`^${Se}[0-9]+$`);
         for (const b of u)
           if (g.test(b.id)) {
             f = b.id;
@@ -17034,7 +17034,7 @@ class $t {
     const {
       classList: s
     } = this.div;
-    for (const i of $t.#p.values())
+    for (const i of zt.#p.values())
       s.remove(`${i._type}Editing`);
     this.disableTextSelection(), this.toggleAnnotationLayerPointerEvents(!0), t?.updateFakeAnnotations(e), this.#o = !1;
   }
@@ -17160,7 +17160,7 @@ class $t {
     return this.#c.getId();
   }
   get #y() {
-    return $t.#p.get(this.#c.getMode());
+    return zt.#p.get(this.#c.getMode());
   }
   combinedSignal(t) {
     return this.#c.combinedSignal(t);
@@ -17189,7 +17189,7 @@ class $t {
     r && this.add(r);
   }
   async deserialize(t) {
-    return await $t.#p.get(t.annotationType ?? t.annotationEditorType)?.deserialize(t, this, this.#c) || null;
+    return await zt.#p.get(t.annotationType ?? t.annotationEditorType)?.deserialize(t, this, this.#c) || null;
   }
   createAndAddNewEditor(t, e, s = {}) {
     const i = this.getNextId(), n = this.#C({
@@ -17319,7 +17319,7 @@ class $t {
   render({
     viewport: t
   }) {
-    this.viewport = t, Kt(this.div, t);
+    this.viewport = t, Qt(this.div, t);
     for (const e of this.#c.getEditors(this.pageIndex))
       this.add(e), e.rebuild();
     this.updateMode();
@@ -17329,7 +17329,7 @@ class $t {
   }) {
     this.#c.commitOrRemove(), this.#v();
     const e = this.viewport.rotation, s = t.rotation;
-    if (this.viewport = t, Kt(this.div, {
+    if (this.viewport = t, Qt(this.div, {
       rotation: s
     }), e !== s)
       for (const i of this.#r.values())
@@ -17468,54 +17468,54 @@ globalThis._pdfjsTestingUtils = {
   HighlightOutliner: vs
 };
 globalThis.pdfjsLib = {
-  AbortException: Wt,
-  AnnotationEditorLayer: $t,
+  AbortException: Xt,
+  AnnotationEditorLayer: zt,
   AnnotationEditorParamsType: H,
   AnnotationEditorType: B,
-  AnnotationEditorUIManager: Xt,
+  AnnotationEditorUIManager: Yt,
   AnnotationLayer: Ns,
-  AnnotationMode: Vt,
+  AnnotationMode: Wt,
   AnnotationType: lt,
   applyOpacity: gn,
   build: Sr,
-  ColorPicker: Mt,
+  ColorPicker: Dt,
   createValidAbsoluteUrl: gi,
   CSSConstants: pn,
   DOMSVGFactory: ze,
   DrawLayer: gt,
   FeatureTest: ct,
-  fetchData: Ce,
+  fetchData: xe,
   findContrastColor: mn,
   getDocument: Ui,
   getFilenameFromUrl: ln,
   getPdfFilenameFromUrl: hn,
-  getRGB: Te,
+  getRGB: Pe,
   getUuid: bi,
   getXfaPageViewport: dn,
-  GlobalWorkerOptions: ce,
-  ImageKind: Ue,
+  GlobalWorkerOptions: de,
+  ImageKind: He,
   InvalidPDFException: us,
   isDataScheme: Ye,
   isPdfFile: xs,
   isValidExplicitDest: Tn,
   MathClamp: bt,
-  noContextMenu: Dt,
+  noContextMenu: It,
   normalizeUnicode: an,
-  OPS: Se,
-  OutputScale: Bt,
+  OPS: Ee,
+  OutputScale: Ut,
   PagesMapper: W,
   PasswordResponses: pi,
   PDFDataRangeTransport: Hi,
   PDFDateString: fs,
   PDFWorker: mt,
   PermissionFlag: qi,
-  PixelsPerInch: de,
+  PixelsPerInch: ue,
   RenderingCancelledException: Cs,
   renderRichText: Ai,
   ResponseException: je,
-  setLayerDimensions: Kt,
+  setLayerDimensions: Qt,
   shadow: O,
-  SignatureExtractor: ie,
+  SignatureExtractor: ne,
   stopEvent: rt,
   SupportedImageMimeTypes: ps,
   TextLayer: Et,
@@ -17526,7 +17526,7 @@ globalThis.pdfjsLib = {
   version: vr,
   XfaLayer: yi
 };
-const Gt = globalThis.__HEPH_RUNTIME__.icons;
+const Vt = globalThis.__HEPH_RUNTIME__.icons;
 function Xr({
   pdf: d,
   num: t,
@@ -17594,40 +17594,73 @@ function Xr({
     h && /* @__PURE__ */ F.jsx("div", { role: "alert", children: i })
   ] });
 }
-const He = (d) => new URL(d, import.meta.url).href;
-ce.workerSrc = He("./pdf.worker.min.mjs");
+function Yr(d, t = import.meta.url) {
+  function e(l) {
+    const h = new URL(l, t);
+    return h.pathname.startsWith("/api/") ? d.resourceUrl(h.pathname) : h.href;
+  }
+  const s = e("./pdf.worker.min.mjs"), i = e("./cmaps/"), n = e("./standard_fonts/"), r = e("./wasm/");
+  if ([i, n, r].every((l) => !/[?#]/.test(l)))
+    return { workerSrc: s, options: { cMapUrl: i, standardFontDataUrl: n, wasmUrl: r } };
+  async function a(l, h) {
+    const c = new URL(l, window.location.href);
+    c.pathname += encodeURIComponent(h);
+    const u = await fetch(c.href);
+    if (!u.ok) throw Error("PDF asset unavailable");
+    return new Uint8Array(await u.arrayBuffer());
+  }
+  function o(l) {
+    return class {
+      fetch({ filename: h }) {
+        return a(l, h);
+      }
+    };
+  }
+  return {
+    workerSrc: s,
+    options: {
+      useWorkerFetch: !1,
+      CMapReaderFactory: class {
+        async fetch({ name: l }) {
+          return {
+            cMapData: await a(i, l + ".bcmap"),
+            isCompressed: !0
+          };
+        }
+      },
+      StandardFontDataFactory: o(n),
+      WasmFactory: o(r)
+    }
+  };
+}
 function _s(d) {
   return d.nativeEvent.isComposing || d.keyCode === 229 || d.key === "Process";
 }
-const Yr = { width: 612, height: 792 };
-function qr({ ctx: d, target: t }) {
+const qr = { width: 612, height: 792 };
+function Kr({ ctx: d, target: t }) {
   const e = d.workbench.getSnapshot().locale === "zh-CN", s = d.resourceUrl(t.file.previewUrl), i = G.useRef(null), [n, r] = G.useState(), [a, o] = G.useState(), [l, h] = G.useState(!1);
   G.useEffect(() => {
     let f = !1;
     r(void 0), h(!1), o(void 0);
-    const g = Ui({
-      url: s,
-      cMapUrl: He("./cmaps/"),
-      cMapPacked: !0,
-      standardFontDataUrl: He("./standard_fonts/"),
-      wasmUrl: He("./wasm/")
-    });
-    return g.onPassword = (p, b) => {
+    const { workerSrc: g, options: p } = Yr(d);
+    de.workerSrc = g;
+    const b = Ui({ url: s, cMapPacked: !0, ...p });
+    return b.onPassword = (m, A) => {
       f || o({
-        submit: p,
-        wrong: b === pi.INCORRECT_PASSWORD
+        submit: m,
+        wrong: A === pi.INCORRECT_PASSWORD
       });
-    }, g.promise.then(
-      (p) => {
-        f || r(p);
+    }, b.promise.then(
+      (m) => {
+        f || r(m);
       },
       () => {
         f || h(!0);
       }
     ), () => {
-      f = !0, g.destroy();
+      f = !0, b.destroy();
     };
-  }, [s]);
+  }, [d, s]);
   const c = e ? "无法打开 PDF" : "Could not open PDF";
   function u(f) {
     o(void 0), a?.submit(f.value);
@@ -17648,9 +17681,9 @@ function qr({ ctx: d, target: t }) {
       )
     ] }),
     /* @__PURE__ */ F.jsx("button", { onClick: () => u(i.current), children: e ? "打开" : "Open" })
-  ] }) : n ? /* @__PURE__ */ F.jsx(Kr, { ctx: d, target: t, pdf: n, zh: e }) : /* @__PURE__ */ F.jsx("div", { role: "status", children: e ? "正在加载…" : "Loading…" }) });
+  ] }) : n ? /* @__PURE__ */ F.jsx(Qr, { ctx: d, target: t, pdf: n, zh: e }) : /* @__PURE__ */ F.jsx("div", { role: "status", children: e ? "正在加载…" : "Loading…" }) });
 }
-function Kr({
+function Qr({
   ctx: d,
   target: t,
   pdf: e,
@@ -17659,16 +17692,16 @@ function Kr({
   const i = (k, j) => s ? j : k, n = e.numPages, r = G.useRef(null), [a, o] = G.useState({ width: 650, height: 800, top: 0 }), [l, h] = G.useState({}), c = G.useCallback(
     (k, j) => h((tt) => tt[k] ? tt : { ...tt, [k]: j }),
     []
-  ), [u, f] = G.useState(), g = l[1] ?? Yr, p = u ?? Math.max(0.1, (a.width - 32) / g.width), b = G.useMemo(() => {
+  ), [u, f] = G.useState(), g = l[1] ?? qr, p = u ?? Math.max(0.1, (a.width - 32) / g.width), b = G.useMemo(() => {
     let k = 12;
     return { pages: Array.from({ length: n }, (tt, pt) => {
-      const Ht = l[pt + 1] ?? g, zt = {
+      const jt = l[pt + 1] ?? g, Gt = {
         top: k,
-        width: Ht.width * p,
-        height: Ht.height * p,
+        width: jt.width * p,
+        height: jt.height * p,
         num: pt + 1
       };
-      return k += zt.height + 12, zt;
+      return k += Gt.height + 12, Gt;
     }), height: k };
   }, [l, n, p]), m = b.pages, A = m.findIndex((k) => k.top + k.height > a.top), y = A < 0 ? n - 1 : A, v = m.findIndex((k) => k.top > a.top + a.height), w = m.find(
     (k) => k.top + k.height > a.top + Math.min(a.height / 2, m[y].height / 2)
@@ -17715,7 +17748,7 @@ function Kr({
     const j = (D + k + R.length) % R.length;
     I(j), P(R[j].page);
   }
-  async function It() {
+  async function Lt() {
     if (R.length) {
       Tt(1);
       return;
@@ -17727,13 +17760,13 @@ function Kr({
     const tt = [];
     try {
       for (let pt = 1; pt <= n; pt++) {
-        const Ht = await e.getPage(pt);
+        const jt = await e.getPage(pt);
         if (j !== z.current) return;
-        const zt = await Ht.getTextContent().finally(() => Ht.cleanup());
+        const Gt = await jt.getTextContent().finally(() => jt.cleanup());
         if (j !== z.current) return;
-        const ue = zt.items.map((wt) => "str" in wt ? wt.str : "").join("").toLowerCase();
-        for (let wt = ue.indexOf(k); wt >= 0; wt = ue.indexOf(k, wt + k.length))
-          tt.push({ page: pt, start: wt, end: wt + k.length });
+        const fe = Gt.items.map((Pt) => "str" in Pt ? Pt.str : "").join("").toLowerCase();
+        for (let Pt = fe.indexOf(k); Pt >= 0; Pt = fe.indexOf(k, Pt + k.length))
+          tt.push({ page: pt, start: Pt, end: Pt + k.length });
       }
       et(tt), tt.length && P(tt[0].page);
     } catch {
@@ -17751,32 +17784,39 @@ function Kr({
     }
     return window.addEventListener("keydown", k, !0), () => window.removeEventListener("keydown", k, !0);
   }, []);
-  async function Lt() {
-    const k = window.getSelection(), j = k?.rangeCount ? k.getRangeAt(0) : void 0, pt = j && r.current.contains(j.commonAncestorContainer) ? k.toString().trim() : "", Ht = pt && j?.startContainer.parentElement?.closest("[data-page]")?.dataset.page || w, zt = "@" + t.path + " (p." + Ht + ")", ue = pt ? zt + `
-` + pt : zt;
-    if (Z(""), pt)
+  async function Rt() {
+    const k = window.getSelection(), j = k?.rangeCount ? k.getRangeAt(0) : void 0, pt = j && r.current.contains(j.commonAncestorContainer) ? k.toString().trim() : "", jt = pt && j?.startContainer.parentElement?.closest("[data-page]")?.dataset.page || w, Gt = "@" + t.path + " (p." + jt + ")", fe = pt ? Gt + `
+` + pt : Gt;
+    Z("");
+    function Pt(wt) {
+      Z(wt), d.toast.show({ title: wt });
+    }
+    if (pt) {
+      let wt;
       try {
-        const wt = await d.actions.invoke("composer.attachContext", {
+        wt = await d.actions.invoke("composer.attachContext", {
           target: {
             workspaceId: t.workspaceId,
             threadId: t.threadId
           },
-          title: zt,
-          text: ue
+          title: Gt,
+          text: fe
         });
-        if (wt !== void 0) {
-          wt && typeof wt == "object" && "attached" in wt && !wt.attached && Z(i("Could not attach to this chat", "无法附加到当前聊天"));
-          return;
-        }
       } catch {
       }
+      if (wt !== void 0) {
+        (!wt || typeof wt != "object" || !("attached" in wt) || wt.attached !== !0) && Pt(i("Could not attach to this chat", "无法附加到当前聊天"));
+        return;
+      }
+    }
     try {
-      await d.actions.invoke("composer.insertText", { text: ue });
+      const wt = await d.actions.invoke("composer.insertText", { text: fe });
+      (!wt || typeof wt != "object" || !("inserted" in wt) || wt.inserted !== !0) && Pt(i("No active chat composer", "当前没有可用的聊天输入框"));
     } catch {
-      Z(i("Could not send to chat", "无法发送到聊天"));
+      Pt(i("Could not send to chat", "无法发送到聊天"));
     }
   }
-  const nt = i("Previous page", "上一页"), Yt = i("Next page", "下一页"), Ut = i("Find in PDF", "在 PDF 中查找");
+  const nt = i("Previous page", "上一页"), qt = i("Next page", "下一页"), Ht = i("Find in PDF", "在 PDF 中查找");
   return /* @__PURE__ */ F.jsxs(F.Fragment, { children: [
     /* @__PURE__ */ F.jsxs("div", { className: "pdf-tools", role: "toolbar", children: [
       /* @__PURE__ */ F.jsx(
@@ -17785,7 +17825,7 @@ function Kr({
           "aria-label": nt,
           disabled: w === 1,
           onClick: () => P(w - 1),
-          children: /* @__PURE__ */ F.jsx(Gt.ChevronLeft, {})
+          children: /* @__PURE__ */ F.jsx(Vt.ChevronLeft, {})
         }
       ),
       /* @__PURE__ */ F.jsx(
@@ -17808,10 +17848,10 @@ function Kr({
       /* @__PURE__ */ F.jsx(
         "button",
         {
-          "aria-label": Yt,
+          "aria-label": qt,
           disabled: w === n,
           onClick: () => P(w + 1),
-          children: /* @__PURE__ */ F.jsx(Gt.ChevronRight, {})
+          children: /* @__PURE__ */ F.jsx(Vt.ChevronRight, {})
         }
       ),
       /* @__PURE__ */ F.jsx(
@@ -17819,7 +17859,7 @@ function Kr({
         {
           "aria-label": i("Zoom out", "缩小"),
           onClick: () => f(Math.max(0.1, p / 1.2)),
-          children: /* @__PURE__ */ F.jsx(Gt.Minus, {})
+          children: /* @__PURE__ */ F.jsx(Vt.Minus, {})
         }
       ),
       /* @__PURE__ */ F.jsxs("span", { children: [
@@ -17831,7 +17871,7 @@ function Kr({
         {
           "aria-label": i("Zoom in", "放大"),
           onClick: () => f(Math.min(10, p * 1.2)),
-          children: /* @__PURE__ */ F.jsx(Gt.Plus, {})
+          children: /* @__PURE__ */ F.jsx(Vt.Plus, {})
         }
       ),
       /* @__PURE__ */ F.jsx(
@@ -17845,28 +17885,28 @@ function Kr({
       /* @__PURE__ */ F.jsx(
         "button",
         {
-          "aria-label": Ut,
+          "aria-label": Ht,
           "aria-pressed": x,
           onClick: () => {
             Q(), U(!x);
           },
-          children: /* @__PURE__ */ F.jsx(Gt.Search, {})
+          children: /* @__PURE__ */ F.jsx(Vt.Search, {})
         }
       ),
-      /* @__PURE__ */ F.jsx("button", { onMouseDown: (k) => k.preventDefault(), onClick: Lt, children: i("Send to chat", "发送到聊天") })
+      /* @__PURE__ */ F.jsx("button", { onMouseDown: (k) => k.preventDefault(), onClick: Rt, children: i("Send to chat", "发送到聊天") })
     ] }),
     x && /* @__PURE__ */ F.jsxs("div", { className: "pdf-tools", children: [
       /* @__PURE__ */ F.jsx(
         "input",
         {
           type: "search",
-          "aria-label": Ut,
-          placeholder: Ut,
+          "aria-label": Ht,
+          placeholder: Ht,
           autoFocus: !0,
           ref: K,
           onChange: Q,
           onKeyDown: (k) => {
-            k.stopPropagation(), !_s(k) && (k.key === "Enter" && (k.shiftKey && R.length ? Tt(-1) : It()), k.key === "Escape" && (Q(), U(!1), r.current?.focus()));
+            k.stopPropagation(), !_s(k) && (k.key === "Enter" && (k.shiftKey && R.length ? Tt(-1) : Lt()), k.key === "Escape" && (Q(), U(!1), r.current?.focus()));
           }
         }
       ),
@@ -17877,7 +17917,7 @@ function Kr({
           disabled: !R.length,
           "aria-label": i("Previous match", "上一个匹配"),
           onClick: () => Tt(-1),
-          children: /* @__PURE__ */ F.jsx(Gt.ChevronLeft, {})
+          children: /* @__PURE__ */ F.jsx(Vt.ChevronLeft, {})
         }
       ),
       /* @__PURE__ */ F.jsx(
@@ -17886,7 +17926,7 @@ function Kr({
           disabled: !R.length,
           "aria-label": i("Next match", "下一个匹配"),
           onClick: () => Tt(1),
-          children: /* @__PURE__ */ F.jsx(Gt.ChevronRight, {})
+          children: /* @__PURE__ */ F.jsx(Vt.ChevronRight, {})
         }
       ),
       /* @__PURE__ */ F.jsx(
@@ -17896,7 +17936,7 @@ function Kr({
           onClick: () => {
             Q(), U(!1);
           },
-          children: /* @__PURE__ */ F.jsx(Gt.X, {})
+          children: /* @__PURE__ */ F.jsx(Vt.X, {})
         }
       )
     ] }),
@@ -17914,7 +17954,7 @@ function Kr({
     ) }, k)) }) })
   ] });
 }
-function Qr(d) {
+function Jr(d) {
   d.ui.register("filePreviewer", {
     id: "heph.pdf-preview",
     patterns: ["*.pdf"],
@@ -17922,10 +17962,10 @@ function Qr(d) {
     canPreview: (t) => !!t.file.previewUrl,
     mount(t, e) {
       const s = Yi.createRoot(t);
-      return s.render(/* @__PURE__ */ F.jsx(qr, { ctx: d, target: e })), () => queueMicrotask(() => s.unmount());
+      return s.render(/* @__PURE__ */ F.jsx(Kr, { ctx: d, target: e })), () => queueMicrotask(() => s.unmount());
     }
   });
 }
 export {
-  Qr as default
+  Jr as default
 };

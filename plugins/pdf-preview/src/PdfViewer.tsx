@@ -18,8 +18,55 @@ import type { Context, Target } from "./client"
 import { Page, type Size, type Hit } from "./Page"
 
 // Keep these relative to the installed client module, including in production.
-const asset = (path: string) => new URL(path, import.meta.url).href
-GlobalWorkerOptions.workerSrc = asset("./pdf.worker.min.mjs")
+export function pdfAssets(ctx: Context, base = import.meta.url) {
+  function asset(rel: string) {
+    const resolved = new URL(rel, base)
+    return resolved.pathname.startsWith("/api/")
+      ? ctx.resourceUrl(resolved.pathname)
+      : resolved.href
+  }
+  const workerSrc = asset("./pdf.worker.min.mjs")
+  const cMapUrl = asset("./cmaps/")
+  const standardFontDataUrl = asset("./standard_fonts/")
+  const wasmUrl = asset("./wasm/")
+  if (
+    [cMapUrl, standardFontDataUrl, wasmUrl].every((url) => !/[?#]/.test(url))
+  ) {
+    return { workerSrc, options: { cMapUrl, standardFontDataUrl, wasmUrl } }
+  }
+  // PDF.js appends filenames to directory strings and requires a trailing slash.
+  // Use its main-thread factories when credentials follow the directory path.
+  async function read(directory: string, filename: string) {
+    const url = new URL(directory, window.location.href)
+    url.pathname += encodeURIComponent(filename)
+    const response = await fetch(url.href)
+    if (!response.ok) throw Error("PDF asset unavailable")
+    return new Uint8Array(await response.arrayBuffer())
+  }
+  function binaryFactory(directory: string) {
+    return class {
+      fetch({ filename }: { filename: string }) {
+        return read(directory, filename)
+      }
+    }
+  }
+  return {
+    workerSrc,
+    options: {
+      useWorkerFetch: false,
+      CMapReaderFactory: class {
+        async fetch({ name }: { name: string }) {
+          return {
+            cMapData: await read(cMapUrl, name + ".bcmap"),
+            isCompressed: true,
+          }
+        }
+      },
+      StandardFontDataFactory: binaryFactory(standardFontDataUrl),
+      WasmFactory: binaryFactory(wasmUrl),
+    },
+  }
+}
 function composing(e: KeyboardEvent) {
   return e.nativeEvent.isComposing || e.keyCode === 229 || e.key === "Process"
 }
@@ -38,13 +85,9 @@ export function PdfViewer({ ctx, target }: Props) {
     setPdf(undefined)
     fail(false)
     prompt(undefined)
-    const task = getDocument({
-      url,
-      cMapUrl: asset("./cmaps/"),
-      cMapPacked: true,
-      standardFontDataUrl: asset("./standard_fonts/"),
-      wasmUrl: asset("./wasm/"),
-    })
+    const { workerSrc, options } = pdfAssets(ctx)
+    GlobalWorkerOptions.workerSrc = workerSrc
+    const task = getDocument({ url, cMapPacked: true, ...options })
     task.onPassword = (submit: (value: string) => void, reason: number) => {
       if (!closed)
         prompt({
@@ -64,7 +107,7 @@ export function PdfViewer({ ctx, target }: Props) {
       closed = true
       void task.destroy()
     }
-  }, [url])
+  }, [ctx, url])
   const error = zh ? "无法打开 PDF" : "Could not open PDF"
   function unlock(input: HTMLInputElement) {
     prompt(undefined)
@@ -292,9 +335,14 @@ function Reader({
     const title = "@" + target.path + " (p." + page + ")"
     const text = quote ? title + "\n" + quote : title
     setError("")
+    function report(title: string) {
+      setError(title)
+      ctx.toast.show({ title })
+    }
     if (quote) {
+      let result
       try {
-        const result = await ctx.actions.invoke("composer.attachContext", {
+        result = await ctx.actions.invoke("composer.attachContext", {
           target: {
             workspaceId: target.workspaceId,
             threadId: target.threadId,
@@ -302,24 +350,31 @@ function Reader({
           title,
           text,
         })
-        if (result !== undefined) {
-          if (
-            result &&
-            typeof result === "object" &&
-            "attached" in result &&
-            !result.attached
-          )
-            setError(t("Could not attach to this chat", "无法附加到当前聊天"))
-          return
-        }
       } catch {
         /* Older workbenches may reject unknown actions. */
       }
+      if (result !== undefined) {
+        if (
+          !result ||
+          typeof result !== "object" ||
+          !("attached" in result) ||
+          result.attached !== true
+        )
+          report(t("Could not attach to this chat", "无法附加到当前聊天"))
+        return
+      }
     }
     try {
-      await ctx.actions.invoke("composer.insertText", { text })
+      const result = await ctx.actions.invoke("composer.insertText", { text })
+      if (
+        !result ||
+        typeof result !== "object" ||
+        !("inserted" in result) ||
+        result.inserted !== true
+      )
+        report(t("No active chat composer", "当前没有可用的聊天输入框"))
     } catch {
-      setError(t("Could not send to chat", "无法发送到聊天"))
+      report(t("Could not send to chat", "无法发送到聊天"))
     }
   }
   const prev = t("Previous page", "上一页"),

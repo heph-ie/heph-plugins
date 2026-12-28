@@ -22,7 +22,7 @@ import {
 import { SelectionCard } from "./SelectionCard";
 import { enter } from "./format-selection";
 
-export function normalize(raw: string) {
+export function normalize(raw: string, onSelf?: () => void) {
   let value = raw.trim();
   if (!value || /[\x00-\x20\\]/.test(value)) return "";
   if (!/^https?:\/\//i.test(value)) {
@@ -39,6 +39,10 @@ export function normalize(raw: string) {
   }
   try {
     const url = new URL(value);
+    if (url.origin === window.location.origin) {
+      onSelf?.();
+      return "";
+    }
     return url.username || url.password ? "" : url.href;
   } catch {
     return "";
@@ -132,14 +136,23 @@ export function WebPreviewPanel({
   }, []);
   const go = useCallback(
     (raw: string, index?: number) => {
-      const value = normalize(raw);
+      let self = false;
+      const value = normalize(raw, () => {
+        self = true;
+      });
       if (!value) {
         ctx.toast.show({
-          title: tr(
-            ctx,
-            "Enter an HTTP or HTTPS URL",
-            "请输入 HTTP 或 HTTPS 网址",
-          ),
+          title: self
+            ? tr(
+                ctx,
+                "The workbench cannot preview its own origin",
+                "工作台无法预览与自身同源的网址",
+              )
+            : tr(
+                ctx,
+                "Enter an HTTP or HTTPS URL",
+                "请输入 HTTP 或 HTTPS 网址",
+              ),
         });
         return;
       }
@@ -357,7 +370,7 @@ export function WebPreviewPanel({
             <iframe
               key={revision}
               title="Web Preview"
-              sandbox="allow-scripts allow-forms allow-popups allow-same-origin"
+              sandbox="allow-scripts allow-forms allow-popups"
               src={url}
               onLoad={() => load(false)}
             />
