@@ -1,0 +1,24 @@
+{
+  "name": "heph.web-preview",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run --environment jsdom",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "^19",
+    "react-dom": "^19",
+    "lucide-react": "^0.545.0",
+    "esbuild": "^0.25",
+    "@testing-library/react": "^16",
+    "jsdom": "^27",
+    "typescript": "^5.9",
+    "vitest": "^4",
+    "prettier": "^3"
+  }
+}
