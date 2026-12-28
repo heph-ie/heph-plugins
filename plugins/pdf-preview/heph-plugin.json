@@ -1,0 +1,16 @@
+{
+  "apiVersion": 1,
+  "id": "heph.pdf-preview",
+  "name": "PDF Preview",
+  "nameZh": "PDF 预览",
+  "description": "Renders workspace PDF documents with text selection, zoom, pagination, and in-document search.",
+  "descriptionZh": "内置工作区 PDF 预览器，支持缩放、翻页、文本选中与文档内搜索。",
+  "version": "1.0.0",
+  "kind": "ui",
+  "author": "Heph",
+  "license": "MIT",
+  "homepage": "https://github.com/heph-ie/heph-plugins",
+  "client": "dist/client.js",
+  "styles": ["dist/client.css"],
+  "permissions": ["ui"]
+}
