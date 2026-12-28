@@ -1,0 +1,460 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react"
+import {
+  getDocument,
+  GlobalWorkerOptions,
+  PasswordResponses,
+  type PDFDocumentProxy,
+} from "pdfjs-dist"
+import { ChevronLeft, ChevronRight, Minus, Plus, Search, X } from "lucide-react"
+import type { Context, Target } from "./client"
+import { Page, type Size, type Hit } from "./Page"
+
+// Keep these relative to the installed client module, including in production.
+const asset = (path: string) => new URL(path, import.meta.url).href
+GlobalWorkerOptions.workerSrc = asset("./pdf.worker.min.mjs")
+function composing(e: KeyboardEvent) {
+  return e.nativeEvent.isComposing || e.keyCode === 229 || e.key === "Process"
+}
+const defaultSize = { width: 612, height: 792 }
+type Props = { ctx: Context; target: Target }
+type Password = { submit: (value: string) => void; wrong: boolean }
+export function PdfViewer({ ctx, target }: Props) {
+  const zh = ctx.workbench.getSnapshot().locale === "zh-CN"
+  const url = ctx.resourceUrl(target.file.previewUrl!)
+  const passwordField = useRef<HTMLInputElement>(null)
+  const [pdf, setPdf] = useState<PDFDocumentProxy>()
+  const [password, prompt] = useState<Password>()
+  const [failed, fail] = useState(false)
+  useEffect(() => {
+    let closed = false
+    setPdf(undefined)
+    fail(false)
+    prompt(undefined)
+    const task = getDocument({
+      url,
+      cMapUrl: asset("./cmaps/"),
+      cMapPacked: true,
+      standardFontDataUrl: asset("./standard_fonts/"),
+      wasmUrl: asset("./wasm/"),
+    })
+    task.onPassword = (submit: (value: string) => void, reason: number) => {
+      if (!closed)
+        prompt({
+          submit,
+          wrong: reason === PasswordResponses.INCORRECT_PASSWORD,
+        })
+    }
+    task.promise.then(
+      (doc) => {
+        if (!closed) setPdf(doc)
+      },
+      () => {
+        if (!closed) fail(true)
+      },
+    )
+    return () => {
+      closed = true
+      void task.destroy()
+    }
+  }, [url])
+  const error = zh ? "无法打开 PDF" : "Could not open PDF"
+  function unlock(input: HTMLInputElement) {
+    prompt(undefined)
+    password?.submit(input.value)
+  }
+  return (
+    <section className="heph-pdf" tabIndex={-1}>
+      {failed ? (
+        <div role="alert">{error}</div>
+      ) : password ? (
+        <div className="pdf-tools">
+          <label>
+            {password.wrong
+              ? zh
+                ? "密码错误"
+                : "Incorrect password"
+              : zh
+                ? "请输入密码"
+                : "PDF password"}
+            <input
+              ref={passwordField}
+              autoFocus
+              type="password"
+              onKeyDown={(e) => {
+                e.stopPropagation()
+                if (!composing(e) && e.key === "Enter") unlock(e.currentTarget)
+              }}
+            />
+          </label>
+          <button onClick={() => unlock(passwordField.current!)}>
+            {zh ? "打开" : "Open"}
+          </button>
+        </div>
+      ) : pdf ? (
+        <Reader ctx={ctx} target={target} pdf={pdf} zh={zh} />
+      ) : (
+        <div role="status">{zh ? "正在加载…" : "Loading…"}</div>
+      )}
+    </section>
+  )
+}
+
+function Reader({
+  ctx,
+  target,
+  pdf,
+  zh,
+}: Props & { pdf: PDFDocumentProxy; zh: boolean }) {
+  const t = (en: string, cn: string) => (zh ? cn : en)
+  const count = pdf.numPages
+  const pane = useRef<HTMLDivElement>(null)
+  const [view, setView] = useState({ width: 650, height: 800, top: 0 })
+  const [sizes, setSizes] = useState<Record<number, Size>>({})
+  const measure = useCallback(
+    (n: number, s: Size) =>
+      setSizes((prev) => (prev[n] ? prev : { ...prev, [n]: s })),
+    [],
+  )
+  const [zoom, setZoom] = useState<number>()
+  const base = sizes[1] ?? defaultSize
+  const scale = zoom ?? Math.max(0.1, (view.width - 32) / base.width)
+  const layout = useMemo(() => {
+    let top = 12
+    const pages = Array.from({ length: count }, (_, i) => {
+      const size = sizes[i + 1] ?? base
+      const box = {
+        top,
+        width: size.width * scale,
+        height: size.height * scale,
+        num: i + 1,
+      }
+      top += box.height + 12
+      return box
+    })
+    return { pages, height: top }
+  }, [sizes, count, scale])
+  const pages = layout.pages
+  const firstVisible = pages.findIndex((p) => p.top + p.height > view.top)
+  const first = firstVisible < 0 ? count - 1 : firstVisible
+  const last = pages.findIndex((p) => p.top > view.top + view.height)
+  const current =
+    pages.find(
+      (p) =>
+        p.top + p.height >
+        view.top + Math.min(view.height / 2, pages[first].height / 2),
+    )?.num ?? count
+  const [draft, setDraft] = useState<string>()
+  const update = useCallback(() => {
+    const el = pane.current!
+    setView({
+      width: el.clientWidth || 650,
+      height: el.clientHeight || 800,
+      top: el.scrollTop,
+    })
+  }, [])
+  useLayoutEffect(() => {
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(pane.current!)
+    return () => observer.disconnect()
+  }, [update])
+  // Preserve the reading position when the zoom or estimated page heights change.
+  const anchor = useRef({ num: 1, fraction: 0 })
+  useLayoutEffect(() => {
+    const { num, fraction } = anchor.current
+    const box = pages[num - 1]
+    pane.current!.scrollTop = box.top - 12 + box.height * fraction
+    update()
+  }, [pages, update])
+  useLayoutEffect(() => {
+    const p = pages[first]
+    anchor.current = {
+      num: p.num,
+      fraction: (pane.current!.scrollTop - p.top + 12) / p.height,
+    }
+  }, [first, pages, view.top])
+  function jump(n: number) {
+    const num = Math.min(count, Math.max(1, Math.round(n) || 1))
+    pane.current!.scrollTop = pages[num - 1].top - 12
+    setDraft(undefined)
+    update()
+  }
+  const [open, toggle] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const [hits, setHits] = useState<Hit[]>([])
+  const [index, select] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const generation = useRef(0)
+  useEffect(
+    () => () => {
+      generation.current++
+    },
+    [],
+  )
+  function reset() {
+    generation.current++
+    setBusy(false)
+    setHits([])
+    select(0)
+  }
+  function move(delta: number) {
+    if (!hits.length) return
+    const next = (index + delta + hits.length) % hits.length
+    select(next)
+    jump(hits[next].page)
+  }
+  async function find() {
+    if (hits.length) {
+      move(1)
+      return
+    }
+    const query = input.current!.value.trim().toLowerCase()
+    if (!query || busy) return
+    const id = ++generation.current
+    setBusy(true)
+    setError("")
+    const results: Hit[] = []
+    try {
+      for (let page = 1; page <= count; page++) {
+        const proxy = await pdf.getPage(page)
+        if (id !== generation.current) return
+        const content = await proxy
+          .getTextContent()
+          .finally(() => proxy.cleanup())
+        if (id !== generation.current) return
+        const text = content.items
+          .map((item) => ("str" in item ? item.str : ""))
+          .join("")
+          .toLowerCase()
+        for (
+          let start = text.indexOf(query);
+          start >= 0;
+          start = text.indexOf(query, start + query.length)
+        ) {
+          results.push({ page, start, end: start + query.length })
+        }
+      }
+      setHits(results)
+      if (results.length) jump(results[0].page)
+    } catch {
+      if (id === generation.current) setError(t("Search failed", "搜索失败"))
+    } finally {
+      if (id === generation.current) setBusy(false)
+    }
+  }
+  useEffect(() => {
+    function shortcut(e: globalThis.KeyboardEvent) {
+      if (
+        e.isComposing ||
+        e.keyCode === 229 ||
+        !(e.ctrlKey || e.metaKey) ||
+        e.key.toLowerCase() !== "f"
+      )
+        return
+      const root = pane.current?.closest(".heph-pdf")
+      if (
+        !root ||
+        !(
+          root.contains(document.activeElement) ||
+          root.contains(window.getSelection()?.anchorNode ?? null) ||
+          (document.activeElement === document.body && root.matches(":hover"))
+        )
+      )
+        return
+      e.preventDefault()
+      e.stopPropagation()
+      toggle(true)
+      input.current?.select()
+    }
+    window.addEventListener("keydown", shortcut, true)
+    return () => window.removeEventListener("keydown", shortcut, true)
+  }, [])
+  async function send() {
+    const selection = window.getSelection()
+    const range = selection?.rangeCount ? selection.getRangeAt(0) : undefined
+    const inside =
+      range && pane.current!.contains(range.commonAncestorContainer)
+    const quote = inside ? selection!.toString().trim() : ""
+    const page =
+      (quote &&
+        range?.startContainer.parentElement?.closest<HTMLElement>("[data-page]")
+          ?.dataset.page) ||
+      current
+    const title = "@" + target.path + " (p." + page + ")"
+    const text = quote ? title + "\n" + quote : title
+    setError("")
+    if (quote) {
+      try {
+        const result = await ctx.actions.invoke("composer.attachContext", {
+          target: {
+            workspaceId: target.workspaceId,
+            threadId: target.threadId,
+          },
+          title,
+          text,
+        })
+        if (result !== undefined) {
+          if (
+            result &&
+            typeof result === "object" &&
+            "attached" in result &&
+            !result.attached
+          )
+            setError(t("Could not attach to this chat", "无法附加到当前聊天"))
+          return
+        }
+      } catch {
+        /* Older workbenches may reject unknown actions. */
+      }
+    }
+    try {
+      await ctx.actions.invoke("composer.insertText", { text })
+    } catch {
+      setError(t("Could not send to chat", "无法发送到聊天"))
+    }
+  }
+  const prev = t("Previous page", "上一页"),
+    next = t("Next page", "下一页"),
+    search = t("Find in PDF", "在 PDF 中查找")
+  return (
+    <>
+      <div className="pdf-tools" role="toolbar">
+        <button
+          aria-label={prev}
+          disabled={current === 1}
+          onClick={() => jump(current - 1)}
+        >
+          <ChevronLeft />
+        </button>
+        <input
+          aria-label={t("Page", "页码")}
+          inputMode="numeric"
+          value={draft ?? current}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => setDraft(undefined)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !composing(e))
+              jump(Number(draft) || current)
+          }}
+        />
+        <span>/ {count}</span>
+        <button
+          aria-label={next}
+          disabled={current === count}
+          onClick={() => jump(current + 1)}
+        >
+          <ChevronRight />
+        </button>
+        <button
+          aria-label={t("Zoom out", "缩小")}
+          onClick={() => setZoom(Math.max(0.1, scale / 1.2))}
+        >
+          <Minus />
+        </button>
+        <span>{Math.round(scale * 100)}%</span>
+        <button
+          aria-label={t("Zoom in", "放大")}
+          onClick={() => setZoom(Math.min(10, scale * 1.2))}
+        >
+          <Plus />
+        </button>
+        <button
+          aria-pressed={zoom === undefined}
+          onClick={() => setZoom(undefined)}
+        >
+          {t("Fit width", "适应宽度")}
+        </button>
+        <button
+          aria-label={search}
+          aria-pressed={open}
+          onClick={() => {
+            reset()
+            toggle(!open)
+          }}
+        >
+          <Search />
+        </button>
+        <button onMouseDown={(e) => e.preventDefault()} onClick={send}>
+          {t("Send to chat", "发送到聊天")}
+        </button>
+      </div>
+      {open && (
+        <div className="pdf-tools">
+          <input
+            type="search"
+            aria-label={search}
+            placeholder={search}
+            autoFocus
+            ref={input}
+            onChange={reset}
+            onKeyDown={(e) => {
+              e.stopPropagation()
+              if (composing(e)) return
+              if (e.key === "Enter")
+                void (e.shiftKey && hits.length ? move(-1) : find())
+              if (e.key === "Escape") {
+                reset()
+                toggle(false)
+                pane.current?.focus()
+              }
+            }}
+          />
+          <span aria-live="polite">
+            {busy ? "…" : (hits.length ? index + 1 : 0) + " / " + hits.length}
+          </span>
+          <button
+            disabled={!hits.length}
+            aria-label={t("Previous match", "上一个匹配")}
+            onClick={() => move(-1)}
+          >
+            <ChevronLeft />
+          </button>
+          <button
+            disabled={!hits.length}
+            aria-label={t("Next match", "下一个匹配")}
+            onClick={() => move(1)}
+          >
+            <ChevronRight />
+          </button>
+          <button
+            aria-label={t("Close", "关闭")}
+            onClick={() => {
+              reset()
+              toggle(false)
+            }}
+          >
+            <X />
+          </button>
+        </div>
+      )}
+      {error && <div role="alert">{error}</div>}
+      <div className="pdf-scroll" ref={pane} tabIndex={0} onScroll={update}>
+        <div style={{ height: layout.height, position: "relative" }}>
+          {pages
+            .slice(Math.max(0, first - 1), last < 0 ? count : last + 1)
+            .map(({ num, width, height, top }) => (
+              <div key={num} data-page={num} style={{ width, height, top }}>
+                <Page
+                  pdf={pdf}
+                  num={num}
+                  scale={scale}
+                  onSize={measure}
+                  hit={hits[index]?.page === num ? hits[index] : undefined}
+                  error={t("Could not render page", "页面渲染失败")}
+                />
+              </div>
+            ))}
+        </div>
+      </div>
+    </>
+  )
+}
