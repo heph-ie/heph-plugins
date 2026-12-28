@@ -8,11 +8,28 @@ export interface Target {
   path: string
   file: { previewUrl?: string }
 }
-export interface Context {
+interface ActionCapabilities {
+  invokeActionResult?(
+    name: string,
+    payload: unknown,
+  ): Promise<
+    | { status: "ok"; value: unknown }
+    | { status: "unsupported" | "failed" | "rejected" }
+  >
+}
+export interface Context extends ActionCapabilities {
   toast: { show(input: { title: string }): void }
   resourceUrl(path: string): string
-  workbench: { getSnapshot(): { locale: string } }
-  actions: { invoke(name: string, input: unknown): unknown }
+  workbench: {
+    getSnapshot(): {
+      locale: string
+      activeWorkspaceId?: string | null
+      activeThreadId?: string | null
+    }
+  }
+  actions: ActionCapabilities & {
+    invoke(name: string, input: unknown): unknown
+  }
 }
 interface Previewer {
   id: string

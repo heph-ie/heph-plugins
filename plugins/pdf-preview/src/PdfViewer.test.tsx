@@ -181,19 +181,19 @@ it.each(["attached", "undefined", "throws"])(
     click("Send to chat")
     const title = "@copy.pdf (p.1)",
       text = title + "\n你好 1"
-    await waitFor(() =>
-      expect(invoke).toHaveBeenCalledTimes(mode === "attached" ? 1 : 2),
-    )
+    await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1))
     expect(invoke).toHaveBeenCalledWith("composer.attachContext", {
       target: { workspaceId: "w", threadId: "t" },
       title,
+      kind: "pdf",
       text,
     })
-    if (mode !== "attached")
-      expect(invoke).toHaveBeenLastCalledWith("composer.insertText", { text })
     selection.removeAllRanges()
     click("Send to chat")
-    expect(invoke).toHaveBeenLastCalledWith("composer.insertText", {
+    expect(invoke).toHaveBeenLastCalledWith("composer.attachContext", {
+      target: { workspaceId: "w", threadId: "t" },
+      title,
+      kind: "pdf",
       text: title,
     })
   },
@@ -280,7 +280,7 @@ it.each(["https://daemon.test", window.location.origin])(
   },
 )
 it.each([undefined, false, { inserted: false }, true])(
-  "reports unconfirmed insertion %j",
+  "reports unconfirmed page attachment %j",
   async (result) => {
     await show()
     window.getSelection()!.removeAllRanges()
@@ -288,8 +288,75 @@ it.each([undefined, false, { inserted: false }, true])(
     click("Send to chat")
     await waitFor(() =>
       expect(ctx.toast.show).toHaveBeenCalledWith({
-        title: "No active chat composer",
+        title: "Could not attach to this chat",
       }),
     )
   },
 )
+
+it("bounds PDF selections and targets page references", async () => {
+  await show()
+  const span = screen.getByText("你好 1")
+  span.textContent = "a".repeat(10000)
+  window.getSelection()!.selectAllChildren(span)
+  ctx.actions.invoke.mockResolvedValue({ attached: true })
+  click("Send to chat")
+  expect(ctx.actions.invoke.mock.calls[0][1].text.length).toBeLessThan(8300)
+  window.getSelection()!.removeAllRanges()
+  click("Send to chat")
+  expect(ctx.actions.invoke).toHaveBeenLastCalledWith(
+    "composer.attachContext",
+    expect.objectContaining({
+      kind: "pdf",
+      target: { workspaceId: "w", threadId: "t" },
+    }),
+  )
+})
+
+it.each(["t", "other"])(
+  "checks current thread %s before unsupported fallback",
+  async (thread) => {
+    const actions = {
+      invokeActionResult: vi.fn().mockResolvedValue({ status: "unsupported" }),
+      invoke: vi.fn().mockResolvedValue({ inserted: true }),
+    }
+    render(
+      <PdfViewer
+        ctx={{
+          ...ctx,
+          actions,
+          workbench: {
+            getSnapshot: () => ({
+              locale: "en",
+              activeWorkspaceId: "w",
+              activeThreadId: thread,
+            }),
+          },
+        }}
+        target={target}
+      />,
+    )
+    await screen.findByText("你好 1")
+    click("Send to chat")
+    await waitFor(() => expect(actions.invokeActionResult).toHaveBeenCalled())
+    expect(actions.invoke).toHaveBeenCalledTimes(thread === "t" ? 1 : 0)
+    if (thread === "t")
+      expect(actions.invoke).toHaveBeenCalledWith("composer.insertText", {
+        text: "@copy.pdf (p.1)",
+      })
+  },
+)
+
+it("keeps search errors visible after attachment failure", async () => {
+  await show()
+  mock.read.mockRejectedValueOnce(Error())
+  click("Find in PDF")
+  const input = screen.getByRole("searchbox")
+  fireEvent.change(input, { target: { value: "query" } })
+  fireEvent.keyDown(input, { key: "Enter" })
+  await screen.findByText("Search failed")
+  ctx.actions.invoke.mockResolvedValueOnce({ attached: false })
+  click("Send to chat")
+  await screen.findByText("Could not attach to this chat")
+  screen.getByText("Search failed")
+})

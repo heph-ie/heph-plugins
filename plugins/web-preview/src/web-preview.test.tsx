@@ -275,11 +275,7 @@ it.each(["attach", "missing", "refused"])(
       selection.pageUrl,
     ])
       expect(payload.text).toContain(s);
-    if (mode === "missing")
-      expect(ctx.actions.invoke).toHaveBeenCalledWith("composer.insertText", {
-        text: payload.text,
-      });
-    else expect(ctx.actions.invoke).toHaveBeenCalledTimes(1);
+    expect(ctx.actions.invoke).toHaveBeenCalledTimes(1);
     expect(payload).toMatchObject({
       title: "<Save>",
       subtitle: "App.tsx:24",
@@ -288,7 +284,7 @@ it.each(["attach", "missing", "refused"])(
     });
     expect(ctx.toast.show).toHaveBeenCalledWith({
       title:
-        mode === "refused" ? "Could not attach to chat" : "Attached to chat",
+        mode !== "attach" ? "Could not attach to chat" : "Attached to chat",
     });
   },
 );
@@ -334,33 +330,52 @@ it("blocks the workbench origin with a localized hint", () => {
     title: "工作台无法预览与自身同源的网址",
   });
 });
-it.each(["workspace", "thread", "undefined", "refusal", "during fallback"])(
-  "keeps selection on %s",
+it.each(["workspace", "thread", "during attachment"])(
+  "discards stale %s results without toasts",
   async (mode) => {
     const { ctx, view } = desktop();
     const snapshot = ctx.workbench.getSnapshot();
     ctx.workbench.getSnapshot = () => snapshot;
-
     await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
-    fireEvent.click(screen.getByTitle("Pick element"));
-
-    if (mode === "workspace") snapshot.activeWorkspaceId = "other";
-    if (mode === "thread") snapshot.activeThreadId = "other";
-    ctx.actions.invoke
-      .mockImplementationOnce(async () => {
-        if (mode === "during fallback") snapshot.activeThreadId = "other";
-      })
-      .mockResolvedValueOnce(
-        mode === "refusal" ? { inserted: false } : undefined,
-      );
-    await waitFor(() => expect(ctx.toast.show).toHaveBeenCalled());
+    ctx.actions.invoke.mockImplementationOnce(async () => {
+      snapshot.activeThreadId = "other";
+      return { attached: true };
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByTitle("Pick element"));
+      if (mode === "workspace") snapshot.activeWorkspaceId = "other";
+      if (mode === "thread") snapshot.activeThreadId = "other";
+    });
+    expect(ctx.toast.show).not.toHaveBeenCalled();
     expect(ctx.actions.invoke).toHaveBeenCalledTimes(
-      mode === "during fallback"
-        ? 1
-        : ["undefined", "refusal"].includes(mode)
-          ? 2
-          : 0,
+      mode === "during attachment" ? 1 : 0,
     );
+  },
+);
+it.each([{ requestId: "late" }, { navigationGeneration: 3 }])(
+  "ignores stale picker metadata %j",
+  async (metadata) => {
+    const { ctx, view } = desktop();
+    await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
+    act(() =>
+      view.subscribe.mock.calls[0][0]({
+        navigationGeneration: 4,
+        url: selection.pageUrl,
+        title: "",
+        loading: false,
+        canGoBack: false,
+        canGoForward: false,
+      }),
+    );
+    view.pickElement.mockResolvedValue({ ...selection, ...metadata });
+    await act(async () => {
+      fireEvent.click(screen.getByTitle("Pick element"));
+    });
+    expect(view.pickElement).toHaveBeenCalledWith(
+      expect.objectContaining({ navigationGeneration: 4 }),
+    );
+    expect(ctx.actions.invoke).not.toHaveBeenCalled();
+    expect(ctx.toast.show).not.toHaveBeenCalled();
   },
 );
 const click = (title: string) => fireEvent.click(screen.getByTitle(title));
@@ -469,6 +484,7 @@ it("passes picker preferences and discards a late result after cancellation", as
     click("拾取元素");
   });
   expect(view.pickElement).toHaveBeenCalledWith({
+    requestId: expect.any(String),
     locale: "zh-CN",
     theme: "dark",
     canSend: false,
@@ -487,6 +503,7 @@ it("passes picker preferences and discards a late result after cancellation", as
   ctx.actions.invoke.mockClear();
   click("拾取元素");
   expect(view.pickElement).toHaveBeenCalledWith({
+    requestId: expect.any(String),
     locale: "zh-CN",
     theme: "dark",
     canSend: false,
@@ -515,6 +532,7 @@ it.each(["send", "copy"] as const)(
       click("Pick element");
     });
     expect(view.pickElement).toHaveBeenCalledWith({
+      requestId: expect.any(String),
       locale: "en",
       theme: "light",
       canSend: true,
@@ -530,8 +548,7 @@ it.each(["send", "copy"] as const)(
         ? writeText.mock.calls[0][0]
         : ctx.actions.invoke.mock.calls[0][1].text;
     expect(text).toMatch(/^fix both\n\n## Picked elements/);
-    for (const part of ["#save", "#name"])
-      expect(text).toContain(part);
+    for (const part of ["#save", "#name"]) expect(text).toContain(part);
     expect(ctx.toast.show).toHaveBeenCalledWith({
       title: action === "copy" ? "Copied element context" : "Sent to chat",
     });
@@ -539,7 +556,7 @@ it.each(["send", "copy"] as const)(
 );
 
 it.each(["Action not registered: composer.attachContext", "Upload failed"])(
-  "only falls back for unavailable actions (%s)",
+  "never infers unsupported from errors (%s)",
   async (message) => {
     const { ctx, view } = desktop();
     ctx.actions.invoke
@@ -549,9 +566,7 @@ it.each(["Action not registered: composer.attachContext", "Upload failed"])(
     await act(async () => {
       click("Pick element");
     });
-    expect(ctx.actions.invoke).toHaveBeenCalledTimes(
-      message.startsWith("Action") ? 2 : 1,
-    );
+    expect(ctx.actions.invoke).toHaveBeenCalledTimes(1);
   },
 );
 
@@ -625,3 +640,73 @@ it("reports failure when the composer declines the attachment", async () => {
     [{ title: "Could not attach to chat" }],
   ]);
 });
+
+it("removes credentials, query and hash from shared URLs", () => {
+  const { text } = formatSelection({
+    ...selection,
+    pageUrl: "https://secret@example.org/path?token=secret#secret",
+  });
+  expect(text).toContain("https://example.org/path");
+  expect(text).not.toContain("secret");
+});
+it("resyncs an inline preview on rerender", () => {
+  const ctx = host();
+  const preview = (content: string) => (
+    <HtmlPreview
+      ctx={ctx}
+      target={{ workspaceId: "w", path: "a.html", file: { content } }}
+    />
+  );
+  const panel = render(preview("a"));
+  panel.rerender(preview("b"));
+  expect(screen.getByTitle("a.html").getAttribute("srcdoc")).toBe("b");
+});
+it.each(["profile", "tab"])(
+  "invalidates a pending attachment when the %s changes",
+  async (mode) => {
+    const { ctx, view } = desktop();
+    await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
+    let resolve!: () => void;
+    const pending = {
+      promise: new Promise<void>((done) => (resolve = done)),
+      resolve: () => resolve(),
+    };
+    ctx.actions.invoke.mockReturnValueOnce(pending.promise);
+    await act(async () => {
+      click("Pick element");
+    });
+    expect(ctx.actions.invoke).toHaveBeenCalledTimes(1);
+    if (mode === "profile") {
+      click("More");
+      fireEvent.click(screen.getByText("Work"));
+    } else act(() => ctx.inspector.subscribe.mock.calls[0][0]());
+    await act(async () => pending.resolve());
+    expect(ctx.toast.show).not.toHaveBeenCalled();
+  },
+);
+
+it.each([false, true])(
+  "checks the target before a typed fallback (changed=%s)",
+  async (changed) => {
+    const { ctx, view } = desktop();
+    await waitFor(() => expect(view.subscribe).toHaveBeenCalled());
+    const snapshot = ctx.workbench.getSnapshot();
+    ctx.workbench.getSnapshot = () => snapshot;
+    Object.assign(ctx.actions, {
+      invokeActionResult: async () => {
+        if (changed) snapshot.activeThreadId = "other";
+        return { status: "unsupported" };
+      },
+    });
+    ctx.actions.invoke.mockResolvedValue({ inserted: true });
+    await act(async () => {
+      click("Pick element");
+    });
+    expect(ctx.actions.invoke).toHaveBeenCalledTimes(changed ? 0 : 1);
+    if (!changed)
+      expect(ctx.actions.invoke).toHaveBeenCalledWith(
+        "composer.insertText",
+        expect.anything(),
+      );
+  },
+);

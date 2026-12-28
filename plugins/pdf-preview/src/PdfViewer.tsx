@@ -80,6 +80,8 @@ function composing(e: KeyboardEvent) {
   return e.nativeEvent.isComposing || e.keyCode === 229 || e.key === "Process"
 }
 const defaultSize = { width: 612, height: 792 }
+const SELECTION_LIMIT = 8192
+
 type Props = { ctx: Context; target: Target }
 type Password = { submit: (value: string) => void; wrong: boolean }
 export function PdfViewer({ ctx, target }: Props) {
@@ -244,6 +246,7 @@ function Reader({
   const [hits, setHits] = useState<Hit[]>([])
   const [index, select] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [attachmentError, setAttachmentError] = useState("")
   const [error, setError] = useState("")
   const generation = useRef(0)
   useEffect(
@@ -335,7 +338,13 @@ function Reader({
     const range = selection?.rangeCount ? selection.getRangeAt(0) : undefined
     const inside =
       range && pane.current!.contains(range.commonAncestorContainer)
-    const quote = inside ? selection!.toString().trim() : ""
+    const quote = inside
+      ? selection!
+          .toString()
+          .trim()
+          .slice(0, SELECTION_LIMIT)
+          .replace(/[\uD800-\uDBFF]$/, "")
+      : ""
     const page =
       (quote &&
         range?.startContainer.parentElement?.closest<HTMLElement>("[data-page]")
@@ -343,37 +352,43 @@ function Reader({
       current
     const title = "@" + target.path + " (p." + page + ")"
     const text = quote ? title + "\n" + quote : title
-    setError("")
+    setAttachmentError("")
     function report(title: string) {
-      setError(title)
+      setAttachmentError(title)
       ctx.toast.show({ title })
     }
-    if (quote) {
-      let result
-      try {
-        result = await ctx.actions.invoke("composer.attachContext", {
-          target: {
-            workspaceId: target.workspaceId,
-            threadId: target.threadId,
-          },
-          title,
-          text,
-        })
-      } catch {
-        /* Older workbenches may reject unknown actions. */
-      }
-      if (result !== undefined) {
+    const origin = {
+      workspaceId: target.workspaceId,
+      threadId: target.threadId,
+    }
+    const payload = { target: origin, kind: "pdf", title, text }
+    const bus = ctx.actions.invokeActionResult ? ctx.actions : ctx
+    try {
+      const outcome = bus.invokeActionResult
+        ? await bus.invokeActionResult("composer.attachContext", payload)
+        : {
+            status: "ok" as const,
+            value: await ctx.actions.invoke("composer.attachContext", payload),
+          }
+      if (outcome.status !== "unsupported") {
+        const value = outcome.status === "ok" && outcome.value
         if (
-          !result ||
-          typeof result !== "object" ||
-          !("attached" in result) ||
-          result.attached !== true
+          !value ||
+          typeof value !== "object" ||
+          !("attached" in value) ||
+          value.attached !== true
         )
           report(t("Could not attach to this chat", "无法附加到当前聊天"))
         return
       }
-    }
-    try {
+      const snapshot = ctx.workbench.getSnapshot()
+      if (
+        snapshot.activeWorkspaceId !== origin.workspaceId ||
+        (snapshot.activeThreadId ?? undefined) !== origin.threadId
+      ) {
+        report(t("Select the original chat before attaching", "请先切回原对话"))
+        return
+      }
       const result = await ctx.actions.invoke("composer.insertText", { text })
       if (
         !result ||
@@ -509,6 +524,7 @@ function Reader({
         </div>
       )}
       {error && <div role="alert">{error}</div>}
+      {attachmentError && <div role="alert">{attachmentError}</div>}
       <div className="pdf-scroll" ref={pane} tabIndex={0} onScroll={update}>
         <div style={{ height: layout.height, position: "relative" }}>
           {pages

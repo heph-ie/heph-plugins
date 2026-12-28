@@ -1,4 +1,9 @@
-export interface BrowserState {
+interface BrowserRequest {
+  requestId?: string;
+  navigationGeneration?: number;
+}
+export interface BrowserState extends BrowserRequest {
+  status?: "mounting" | "ready" | "crashed" | "disposed";
   url: string;
   title: string;
   canGoBack: boolean;
@@ -14,7 +19,7 @@ export interface ElementSelectionItem {
   htmlPreview?: string;
   styles?: Record<string, string>;
 }
-export interface ElementSelection extends ElementSelectionItem {
+export interface ElementSelection extends ElementSelectionItem, BrowserRequest {
   pageUrl: string;
   pageTitle?: string;
   screenshot?: Blob;
@@ -22,7 +27,7 @@ export interface ElementSelection extends ElementSelectionItem {
   action?: "attach" | "send" | "copy";
   elements?: ElementSelectionItem[];
 }
-export interface PickElementOptions {
+export interface PickElementOptions extends BrowserRequest {
   locale?: "en" | "zh-CN";
   theme?: "light" | "dark";
   canSend?: boolean;
@@ -48,7 +53,7 @@ export interface DesktopBrowserView {
   setVisible(visible: boolean): void;
   subscribe(listener: (state: BrowserState) => void): () => void;
   pickElement(options?: PickElementOptions): Promise<ElementSelection | null>;
-  cancelPickElement?(): void;
+  cancelPickElement?(requestId?: string): void;
   dispose(): void;
 }
 
@@ -96,7 +101,16 @@ type Slots = {
     run: () => void;
   };
 };
-export interface Host {
+interface ActionCapabilities {
+  invokeActionResult?(
+    name: string,
+    payload: unknown,
+  ): Promise<
+    | { status: "ok"; value: unknown }
+    | { status: "unsupported" | "failed" | "rejected" }
+  >;
+}
+export interface Host extends ActionCapabilities {
   ui: { register<K extends keyof Slots>(kind: K, spec: Slots[K]): void };
   workbench: {
     getSnapshot(): {
@@ -110,7 +124,7 @@ export interface Host {
     getState(): { tabId: string; params?: Params } | null;
     openTab(id: string, params?: Params): void;
   };
-  actions: {
+  actions: ActionCapabilities & {
     invoke(
       name: "composer.attachContext",
       payload: Attachment,

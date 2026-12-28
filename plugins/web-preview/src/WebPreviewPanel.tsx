@@ -25,13 +25,10 @@ import {
   type DesktopBrowserView,
   type BrowserState,
 } from "./host";
+import { pageAddress } from "./format-selection";
 import { handoff } from "./handoff";
 
 const storageKey = "heph.web-preview.recents";
-function recentUrl(value: string) {
-  const u = new URL(value);
-  return u.origin + u.pathname;
-}
 function readRecent(): string[] {
   try {
     const data: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
@@ -42,7 +39,7 @@ function readRecent(): string[] {
             .filter((x) => typeof x === "string" && /^https?:\/\//i.test(x))
             .map((x) => normalize(x))
             .filter(Boolean)
-            .map(recentUrl),
+            .map(pageAddress),
         ),
       ].slice(0, 6);
   } catch {
@@ -155,7 +152,15 @@ export function WebPreviewPanel({
   const [menu, setMenu] = useState(false);
   const overflow = useRef<HTMLDivElement>(null);
   const [recent, setRecent] = useState(readRecent);
-  const request = useRef(0);
+  const navigation = useRef<number | undefined>(undefined);
+  const request = useRef<string | undefined>(undefined);
+  const cancel = useCallback(() => {
+    const id = request.current;
+    request.current = undefined;
+    if (id) live.current?.cancelPickElement?.(id);
+    pick(false);
+  }, []);
+
   useEffect(() => {
     saveRecent(recent);
   }, [recent]);
@@ -204,7 +209,7 @@ export function WebPreviewPanel({
     current.current = value;
     setUrl(value);
     if (!ephemeral.current) {
-      const item = recentUrl(value);
+      const item = pageAddress(value);
       setRecent((items) =>
         [item, ...items.filter((x) => x !== item)].slice(0, 6),
       );
@@ -233,6 +238,7 @@ export function WebPreviewPanel({
         });
         return;
       }
+      cancel();
       display(value);
       if (browser) {
         live.current?.navigate(value).catch(fail);
@@ -250,7 +256,7 @@ export function WebPreviewPanel({
       load(true);
       reload((n) => n + 1);
     },
-    [browser, display, fail, ctx],
+    [browser, display, fail, ctx, cancel],
   );
   useEffect(() => {
     function sync(initial?: Params) {
@@ -264,8 +270,11 @@ export function WebPreviewPanel({
       if (raw) go(raw);
     }
     sync(params);
-    return ctx.inspector.subscribe(() => sync());
-  }, [ctx, params, go]);
+    return ctx.inspector.subscribe(() => {
+      cancel();
+      sync();
+    });
+  }, [ctx, params, go, cancel]);
   useEffect(() => {
     if (!browser) return;
     let disposed = false;
@@ -287,6 +296,14 @@ export function WebPreviewPanel({
         const initial = current.current;
         const unsubscribe = v.subscribe((s) => {
           if (disposed) return;
+          if (
+            s.navigationGeneration !== navigation.current ||
+            s.status === "crashed" ||
+            s.status === "disposed" ||
+            (s.url && s.url !== current.current)
+          )
+            cancel();
+          navigation.current = s.navigationGeneration;
           update(s);
           const next = /^https?:\/\//i.test(s.url) ? normalize(s.url) : "";
           if (next && next !== current.current) display(next);
@@ -300,22 +317,26 @@ export function WebPreviewPanel({
       .catch(fail);
     return () => {
       disposed = true;
+      cancel();
+      navigation.current = undefined;
       live.current = undefined;
       cleanup?.();
       setView(undefined);
       update(undefined);
-      pick(false);
-      request.current++;
     };
-  }, [browser, profileId, display, fail]);
+  }, [browser, profileId, display, fail, cancel]);
   async function select() {
-    if (!view) return;
-    const id = ++request.current;
-    if (picking) {
-      pick(false);
-      view.cancelPickElement?.();
-      return;
-    }
+    if (!view || live.current !== view) return;
+    if (picking) return cancel();
+    const requestId = crypto.randomUUID();
+    request.current = requestId;
+    // The mounted view object identifies this profile's native view.
+    const viewId = view;
+    const navigationGeneration = navigation.current;
+    const currentRequest = () =>
+      request.current === requestId &&
+      live.current === viewId &&
+      navigation.current === navigationGeneration;
     const target = activeTarget(ctx);
     const locale =
       ctx.workbench.getSnapshot().locale === "zh-CN" ? "zh-CN" : "en";
@@ -329,17 +350,31 @@ export function WebPreviewPanel({
     pick(true);
     try {
       const selection = await view.pickElement({
+        requestId,
+        navigationGeneration,
         locale,
         theme,
         canSend: Boolean(target?.threadId),
       });
-      if (!selection || live.current !== view || id !== request.current) return;
+      if (
+        !selection ||
+        !currentRequest() ||
+        (selection.requestId !== undefined &&
+          selection.requestId !== requestId) ||
+        (selection.navigationGeneration !== undefined &&
+          navigationGeneration !== undefined &&
+          selection.navigationGeneration !== navigationGeneration)
+      )
+        return;
       pick(false);
-      await handoff(ctx, target, selection, locale);
+      await handoff(ctx, target, selection, locale, currentRequest);
     } catch {
-      if (id === request.current) fail();
+      if (currentRequest()) fail();
     } finally {
-      if (id === request.current) pick(false);
+      if (currentRequest()) {
+        request.current = undefined;
+        pick(false);
+      }
     }
   }
   function move(delta: number) {
@@ -471,6 +506,7 @@ export function WebPreviewPanel({
                           setUrl("");
                           edit("");
                         }
+                        if (profileId !== id) cancel();
                         ephemeral.current = id === "ephemeral";
                         profile(id);
                       }}

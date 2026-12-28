@@ -27,6 +27,16 @@ function describe(s: ElementSelectionItem) {
     .join("\n\n");
 }
 
+export function pageAddress(value: string) {
+  try {
+    const url = new URL(value);
+    if (/^https?:$/.test(url.protocol)) return url.origin + url.pathname;
+  } catch {
+    /* Never share an invalid raw address. */
+  }
+  return "";
+}
+
 export function formatSelection(s: ElementSelection, locale = "en") {
   const items = s.elements?.length ? s.elements : [s];
   const first = items[0];
@@ -43,7 +53,9 @@ export function formatSelection(s: ElementSelection, locale = "en") {
   const text = [
     note,
     multiple ? "## Picked elements" : "## Picked element",
-    "Page: " + (s.pageTitle ? s.pageTitle + " — " : "") + s.pageUrl,
+    "Page: " +
+      (s.pageTitle ? s.pageTitle + " — " : "") +
+      pageAddress(s.pageUrl),
     ...items.map(describe),
   ]
     .filter(Boolean)

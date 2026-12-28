@@ -6,6 +6,20 @@ import { WebPreviewPanel } from "./WebPreviewPanel";
 import "./client.css";
 
 export function HtmlPreview({ ctx, target }: { ctx: Host; target: Preview }) {
+  return (
+    <HtmlDocument
+      key={JSON.stringify([
+        target.workspaceId,
+        target.threadId,
+        target.path,
+        target.file.previewUrl,
+      ])}
+      ctx={ctx}
+      target={target}
+    />
+  );
+}
+function HtmlDocument({ ctx, target }: { ctx: Host; target: Preview }) {
   const { file, path } = target;
   const [scripts, toggle] = useState(false);
   const [revision, reload] = useState(0);
@@ -13,9 +27,10 @@ export function HtmlPreview({ ctx, target }: { ctx: Host; target: Preview }) {
   const [html, set] = useState(inline);
   const [error, fail] = useState(false);
   useEffect(() => {
+    set(inline);
+    fail(false);
     if (inline !== undefined) return;
     const controller = new AbortController();
-    fail(false);
     async function load() {
       if (!file.previewUrl) throw Error();
       const r = await fetch(ctx.resourceUrl(file.previewUrl), {
