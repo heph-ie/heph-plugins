@@ -110,7 +110,7 @@ it("pins once and attaches failed runs and comments as separate drafts", async (
     ),
   );
 });
-it("filters issues, attaches discussion, queues work and handles disabled automations", async () => {
+it("filters issues, attaches discussion, adds backlog tasks and handles disabled Tasks", async () => {
   const { invoke, call } = setup();
   await click("Issues");
   const search = screen.getByPlaceholderText("Filter issues");
@@ -124,8 +124,8 @@ it("filters issues, attaches discussion, queues work and handles disabled automa
     "composer.attachContext",
     expect.objectContaining({ text: expect.stringContaining("repro") }),
   );
-  await click("Queue as task");
-  await screen.findByText("Task queued");
+  await click("Add to backlog");
+  await screen.findByText("Task added");
   expect(call).toHaveBeenCalledWith(
     "todos.create",
     expect.objectContaining({
@@ -136,8 +136,8 @@ it("filters issues, attaches discussion, queues work and handles disabled automa
     }),
   );
   call.mockRejectedValueOnce(Error("disabled"));
-  await click("Queue as task");
-  await screen.findByText(/Check Automations/);
+  await click("Add to backlog");
+  await screen.findByText(/Check the Tasks plugin/);
 });
 it("guards IME submission and preserves composed title", async () => {
   const { call } = setup({ ...ready, linkedPr: undefined });
@@ -194,4 +194,15 @@ it("expands a failed check and reuses its log in the draft", async () => {
   expect(
     call.mock.calls.filter(([method]) => method === "github.failedCheckLogs"),
   ).toHaveLength(1);
+});
+
+it("names the backlog and Tasks plugin in Chinese", async () => {
+  const { call } = setup(ready, true);
+  await click("议题");
+  await click(/Crash/);
+  await click("加入待办");
+  await screen.findByText("已添加任务");
+  call.mockRejectedValueOnce(Error("disabled"));
+  await click("加入待办");
+  await screen.findByText(/任务看板插件（heph\.todos）/);
 });

@@ -174,6 +174,7 @@ function desktop(empty = false, ws?: Host["ws"]) {
   const { subscribe } = ctx.workbench;
   const unsubscribe = vi.fn();
   const view = {
+    consoleMessages: vi.fn(),
     snapshot: vi.fn(async () => ({
       generation: "g",
       tree: "hello",
@@ -741,7 +742,9 @@ async function bridgeFixture() {
   await waitFor(() =>
     expect(open).toHaveBeenCalledWith("/api/plugins/web-preview/bridge"),
   );
-  socket.onopen();
+  act(() => {
+    socket.onopen();
+  });
   const state = () => frames.filter((x) => x.type === "state").at(-1)!.tabs[0];
   const emit = (url: string) =>
     act(() =>
@@ -770,11 +773,22 @@ async function bridgeFixture() {
     if (response?.type !== "response") throw Error("Expected bridge response");
     return response.result;
   }
-  return { ...fixture, open, socket, call, state, emit };
+  function ack(revision = state().revision) {
+    act(() => {
+      socket.onmessage({
+        data: JSON.stringify({
+          type: "published",
+          tabId: state().tabId,
+          revision,
+        }),
+      });
+    });
+  }
+  return { ...fixture, open, socket, call, state, emit, ack };
 }
 
 it("enforces consent and immediately clears both grants on a cross-origin navigation", async () => {
-  const { view, state, call, emit, socket, panel } = await bridgeFixture();
+  const { view, state, call, emit, socket, panel, ack } = await bridgeFixture();
   expect(state()).toMatchObject({
     shared: "none",
     url: "",
@@ -801,6 +815,7 @@ it("enforces consent and immediately clears both grants on a cross-origin naviga
     code: "browser_control_required",
   });
   expect(view.click).not.toHaveBeenCalled();
+  ack();
   fireEvent.click(screen.getByText("Shared"));
   fireEvent.click(screen.getByText("Allow actions"));
   expect(await call("click", { generation: "g", ref: "1" })).toMatchObject({
@@ -818,7 +833,8 @@ it("enforces consent and immediately clears both grants on a cross-origin naviga
     "https://example.org/path",
     "https://example.org",
   );
-  emit("https://example.org/path");
+  emit("https://example.org/path?q=secret#token");
+  expect(state().url).toBe("https://example.org/path");
   expect(state().shared).toBe("actions");
   emit("https://other.org/path");
   expect(state()).toMatchObject({
@@ -830,6 +846,7 @@ it("enforces consent and immediately clears both grants on a cross-origin naviga
   expect(screen.queryByText("Allow actions")).toBeNull();
   fireEvent.click(screen.getByLabelText("Share with agents"));
   expect(state().shared).toBe("read");
+  ack();
   fireEvent.click(screen.getByText("Shared"));
   expect(screen.getByText("Allow actions").getAttribute("aria-checked")).toBe(
     "false",
@@ -863,20 +880,68 @@ it("rejects foreign requests and drops in-flight responses when workspace change
 });
 
 it("re-announces current grants after reconnect and cancels retries on teardown", async () => {
-  const { socket, open, state, panel } = await bridgeFixture();
+  const { socket, open, state, panel, ack } = await bridgeFixture();
   vi.useFakeTimers();
   try {
-    socket.onclose();
     fireEvent.click(screen.getByLabelText("Share with agents"));
-    vi.advanceTimersByTime(500);
-    expect(open).toHaveBeenCalledTimes(2);
-    socket.onopen();
-    expect(state().shared).toBe("read");
-    socket.onclose();
+    const read = state().revision;
+    expect(screen.getByText("Reconnecting…")).toBeTruthy();
+    ack();
+    fireEvent.click(screen.getByText("Shared"));
+    fireEvent.click(screen.getByText("Allow actions"));
+    ack(read);
+    expect(screen.getByText("Reconnecting…")).toBeTruthy();
+    ack();
+    expect(screen.getByText("Shared")).toBeTruthy();
+    act(() => {
+      socket.onclose();
+    });
+    expect(screen.getByText("Reconnecting…")).toBeTruthy();
+    open.mockImplementationOnce(() => {
+      throw Error("offline");
+    });
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.getByText("Offline")).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(1000);
+      socket.onopen();
+    });
+    expect(state().shared).toBe("actions");
+    expect(screen.getByText("Reconnecting…")).toBeTruthy();
+    ack();
+    expect(screen.getByText("Shared")).toBeTruthy();
+    act(() => {
+      socket.onclose();
+    });
     panel.unmount();
     vi.advanceTimersByTime(30000);
-    expect(open).toHaveBeenCalledTimes(2);
+    expect(open).toHaveBeenCalledTimes(3);
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("keeps raw capture addresses inside the desktop client", async () => {
+  const { view, call } = await bridgeFixture();
+  fireEvent.click(screen.getByLabelText("Share with agents"));
+  const url = "https://example.org/page?private=1#secret";
+  view.snapshot.mockResolvedValueOnce({
+    generation: "g",
+    tree: "",
+    title: "",
+    url,
+    truncated: false,
+  });
+  view.consoleMessages.mockResolvedValueOnce({
+    messages: [{ url }],
+    nextSince: 2,
+  });
+  expect(await call("snapshot")).toMatchObject({
+    url: "https://example.org/page",
+  });
+  expect(await call("consoleMessages")).toMatchObject({
+    messages: [{ url: "https://example.org/page" }],
+  });
 });

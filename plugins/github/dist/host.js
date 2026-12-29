@@ -62,18 +62,50 @@ function github(cwd, run = execute) {
   const gh = (...args) => run("gh", args, cwd);
   const json = async (...args) => JSON.parse(await gh(...args));
   const branchName = async () => (await run("git", ["branch", "--show-current"], cwd)).trim();
+  async function repository() {
+    const { nameWithOwner, defaultBranchRef } = await json("repo", "view", "--json", "nameWithOwner,defaultBranchRef");
+    if (!/^[\w.-]+\/[\w.-]+$/.test(nameWithOwner))
+      throw Error("Cannot identify GitHub repository");
+    return { repo: nameWithOwner, baseBranch: defaultBranchRef?.name };
+  }
+  const headSha = async () => (await run("git", ["rev-parse", "--verify", "HEAD"], cwd)).trim();
+  const stale = () => Error(
+    "Stale approval: repository, branch or HEAD changed. Request fresh approval."
+  );
+  async function verifyRepo(repo) {
+    if ((await repository()).repo !== repo) throw stale();
+  }
   return {
-    branchName,
+    async prepareComment() {
+      return (await repository()).repo;
+    },
+    async preparePr(base) {
+      const current = await repository();
+      const headBranch = await branchName();
+      const sha = await headSha();
+      const baseBranch = base ?? current.baseBranch;
+      if (!headBranch || !sha || !baseBranch)
+        throw Error("Cannot determine PR head or base branch.");
+      return { repo: current.repo, headBranch, headSha: sha, baseBranch };
+    },
     async comment({
       kind,
       number,
       body
-    }) {
+    }, repo) {
       if (kind !== "pr" && kind !== "issue" || typeof number !== "number" || typeof body !== "string" || !body.trim() || body.includes("\0"))
         throw Error("Invalid GitHub comment");
+      if (repo) await verifyRepo(repo);
       const output = await run(
         "gh",
-        [kind, "comment", numeric(number), "--body-file", "-"],
+        [
+          kind,
+          "comment",
+          numeric(number),
+          "--body-file",
+          "-",
+          ...repo ? ["--repo", repo] : []
+        ],
         cwd,
         body
       );
@@ -196,12 +228,19 @@ function github(cwd, run = execute) {
       while ((bytes[start] & 192) === 128) start++;
       return { logs: bytes.toString("utf8", start), truncated: start > 0 };
     },
-    async createPr({ title, body, base, draft }) {
-      const head = await branchName();
+    async createPr({ title, body, base, draft }, target) {
+      if (target) {
+        await verifyRepo(target.repo);
+        if (await branchName() !== target.headBranch || await headSha() !== target.headSha)
+          throw stale();
+        base = target.baseBranch;
+      }
+      const head = target?.headBranch ?? await branchName();
       if (!head) throw Error("Check out a branch before creating a PR.");
       const output = await gh(
         "pr",
         "create",
+        ...target ? ["--repo", target.repo] : [],
         "--head",
         head,
         "--title",
@@ -238,12 +277,14 @@ var optional = (v) => v === void 0 ? void 0 : string(v);
 function register(ctx, run) {
   async function repository(p) {
     const workspaceId = string(p.workspaceId), threadId = optional(p.threadId);
-    const path = optional(p.worktreePath) ?? (await ctx.rpc.dispatch("workspace.resolveRoot", {
-      workspaceId,
-      threadId
-    })).rootPath;
+    const { rootPath: path } = await ctx.rpc.dispatch(
+      "workspace.resolveRoot",
+      { workspaceId, threadId }
+    );
     if (!isAbsolute(string(path)))
       throw Error("Expected absolute workspace path");
+    if (p.worktreePath !== void 0 && string(p.worktreePath) !== path)
+      throw Error("Worktree path does not match resolved workspace root");
     return github(path, run);
   }
   if (ctx.agentTools) registerTools(ctx.agentTools, repository);
@@ -296,13 +337,18 @@ function parseNumber(value) {
   return Number(numeric(value));
 }
 function registerTools(registry, repository) {
-  function tool(name, description, properties, required, parse, invoke, confirm) {
+  function tool(name, description, properties, required, parse, invoke, prepareAction) {
     function parseInput(raw) {
       if (!raw || typeof raw !== "object" || Array.isArray(raw) || Object.keys(raw).some((k) => !Object.hasOwn(properties, k)))
         throw Error("Invalid GitHub input");
       return parse(raw);
     }
-    registry.register({
+    const prepare = prepareAction ? async (raw, caller) => {
+      const input = parseInput(raw);
+      return prepareAction(await repository(caller), input);
+    } : void 0;
+    const pending = /* @__PURE__ */ new WeakMap();
+    const spec = {
       name,
       description,
       inputJsonSchema: {
@@ -312,15 +358,35 @@ function registerTools(registry, repository) {
         additionalProperties: false
       },
       parseInput,
-      risk: confirm ? "confirm" : "read",
-      roleScope: confirm ? "lead" : "all",
-      confirmSummary: confirm ? (raw, caller) => confirm(parseInput(raw), caller) : void 0,
+      risk: prepare ? "confirm" : "read",
+      roleScope: prepare ? "lead" : "all",
+      prepare,
+      confirmSummary: prepare ? async (raw, caller) => {
+        const action = await prepare(raw, caller);
+        pending.set(raw, { caller, action });
+        return action.confirm;
+      } : void 0,
       async handler(raw, caller) {
+        if (prepare) {
+          const saved = pending.get(raw);
+          pending.delete(raw);
+          if (saved) {
+            if (saved.caller.workspaceId !== caller.workspaceId || saved.caller.threadId !== caller.threadId || saved.caller.worktreePath !== caller.worktreePath)
+              throw Error(
+                "Stale approval: workspace changed. Request fresh approval."
+              );
+            return saved.action.execute();
+          }
+          return (await prepare(raw, caller)).execute();
+        }
         const input = parseInput(raw);
-        const result = await invoke(await repository(caller), input);
-        return confirm ? result : { ...result, _untrustedData: true };
+        return {
+          ...await invoke(await repository(caller), input),
+          _untrustedData: true
+        };
       }
-    });
+    };
+    registry.register(spec);
   }
   tool(
     "github_overview",
@@ -376,14 +442,21 @@ function registerTools(registry, repository) {
         draft: p.draft ?? true
       };
     },
-    (api, p) => api.createPr(p),
-    async (p, caller) => ({
-      title: `Create ${p.draft ? "draft" : "ready"} PR: ${p.title}`,
-      detail: `Head: ${await (await repository(caller)).branchName()}
-Base: ${p.base ?? "repository default"}
+    void 0,
+    async (api, p) => {
+      const target = await api.preparePr(p.base);
+      return {
+        confirm: {
+          title: `Create ${p.draft ? "draft" : "ready"} PR: ${p.title}`,
+          detail: `Repository: ${target.repo}
+Head: ${target.headBranch} (${target.headSha})
+Base: ${target.baseBranch}
 
 ${preview(p.body)}`
-    })
+        },
+        execute: () => api.createPr(p, target)
+      };
+    }
   );
   tool(
     "github_comment",
@@ -404,11 +477,17 @@ ${preview(p.body)}`
         body: string(p.body)
       };
     },
-    (api, p) => api.comment(p),
-    (p) => ({
-      title: `Comment on ${p.kind === "pr" ? "PR" : "Issue"} #${p.number}`,
-      detail: preview(p.body)
-    })
+    void 0,
+    async (api, p) => {
+      const repo = await api.prepareComment();
+      return {
+        confirm: {
+          title: `Comment on ${p.kind === "pr" ? "PR" : "Issue"} #${p.number} in ${repo}`,
+          detail: preview(p.body)
+        },
+        execute: () => api.comment(p, repo)
+      };
+    }
   );
 }
 export {

@@ -134,17 +134,49 @@ export function github(cwd: string, run: Runner = execute) {
     JSON.parse(await gh(...args));
   const branchName = async () =>
     (await run("git", ["branch", "--show-current"], cwd)).trim();
+  async function repository() {
+    const { nameWithOwner, defaultBranchRef } = await json<{
+      nameWithOwner: string;
+      defaultBranchRef?: { name: string };
+    }>("repo", "view", "--json", "nameWithOwner,defaultBranchRef");
+    if (!/^[\w.-]+\/[\w.-]+$/.test(nameWithOwner))
+      throw Error("Cannot identify GitHub repository");
+    return { repo: nameWithOwner, baseBranch: defaultBranchRef?.name };
+  }
+  const headSha = async () =>
+    (await run("git", ["rev-parse", "--verify", "HEAD"], cwd)).trim();
+  const stale = () =>
+    Error(
+      "Stale approval: repository, branch or HEAD changed. Request fresh approval.",
+    );
+  async function verifyRepo(repo: string) {
+    if ((await repository()).repo !== repo) throw stale();
+  }
   return {
-    branchName,
-    async comment({
-      kind,
-      number,
-      body,
-    }: {
-      kind: "pr" | "issue";
-      number: number;
-      body: string;
-    }) {
+    async prepareComment() {
+      return (await repository()).repo;
+    },
+    async preparePr(base?: string) {
+      const current = await repository();
+      const headBranch = await branchName();
+      const sha = await headSha();
+      const baseBranch = base ?? current.baseBranch;
+      if (!headBranch || !sha || !baseBranch)
+        throw Error("Cannot determine PR head or base branch.");
+      return { repo: current.repo, headBranch, headSha: sha, baseBranch };
+    },
+    async comment(
+      {
+        kind,
+        number,
+        body,
+      }: {
+        kind: "pr" | "issue";
+        number: number;
+        body: string;
+      },
+      repo?: string,
+    ) {
       if (
         (kind !== "pr" && kind !== "issue") ||
         typeof number !== "number" ||
@@ -153,9 +185,17 @@ export function github(cwd: string, run: Runner = execute) {
         body.includes("\0")
       )
         throw Error("Invalid GitHub comment");
+      if (repo) await verifyRepo(repo);
       const output = await run(
         "gh",
-        [kind, "comment", numeric(number), "--body-file", "-"],
+        [
+          kind,
+          "comment",
+          numeric(number),
+          "--body-file",
+          "-",
+          ...(repo ? ["--repo", repo] : []),
+        ],
         cwd,
         body,
       );
@@ -299,12 +339,30 @@ export function github(cwd: string, run: Runner = execute) {
       while ((bytes[start] & 192) === 128) start++;
       return { logs: bytes.toString("utf8", start), truncated: start > 0 };
     },
-    async createPr({ title, body, base, draft }: Create) {
-      const head = await branchName();
+    async createPr(
+      { title, body, base, draft }: Create,
+      target?: {
+        repo: string;
+        headBranch: string;
+        headSha: string;
+        baseBranch: string;
+      },
+    ) {
+      if (target) {
+        await verifyRepo(target.repo);
+        if (
+          (await branchName()) !== target.headBranch ||
+          (await headSha()) !== target.headSha
+        )
+          throw stale();
+        base = target.baseBranch;
+      }
+      const head = target?.headBranch ?? (await branchName());
       if (!head) throw Error("Check out a branch before creating a PR.");
       const output = await gh(
         "pr",
         "create",
+        ...(target ? ["--repo", target.repo] : []),
         "--head",
         head,
         "--title",

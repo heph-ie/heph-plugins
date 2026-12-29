@@ -32,11 +32,17 @@ it("registers all methods and resolves thread roots or explicit worktrees", asyn
   expect(run.mock.calls[0]).toContain("/resolved");
   await handlers["github.failedCheckLogs"]({
     ...target,
-    worktreePath: "/work",
+    worktreePath: "/resolved",
     runId: 1,
   });
-  expect(dispatch).toHaveBeenCalledTimes(1);
-  expect(run.mock.calls[1]).toContain("/work");
+  expect(dispatch).toHaveBeenCalledTimes(2);
+  expect(run.mock.calls[1]).toContain("/resolved");
+  for (const worktreePath of ["/work", "/resolved/../other", "/resolved/sub"]) {
+    await expect(
+      handlers["github.overview"]({ ...target, worktreePath }),
+    ).rejects.toThrow(/does not match/);
+  }
+  expect(run).toHaveBeenCalledTimes(2);
 });
 it("rejects invalid scopes and payloads without spawning", async () => {
   const { handlers, run } = setup();
@@ -64,6 +70,10 @@ const caller: AgentToolCallerContext = {
   isSubagent: false,
   signal: new AbortController().signal,
 };
+const repo = JSON.stringify({
+  nameWithOwner: "a/b",
+  defaultBranchRef: { name: "main" },
+});
 function agents(...responses: string[]) {
   const tools: Record<string, AgentToolSpec> = {};
   const dispatch = vi.fn(async () => ({ rootPath: "/resolved" }));
@@ -114,7 +124,7 @@ it("frames overview and resolves branch CI in the caller worktree", async () => 
   expect(
     await tools.github_overview.handler(
       {},
-      { ...caller, worktreePath: "/tree" },
+      { ...caller, worktreePath: "/resolved" },
     ),
   ).toMatchObject({
     _untrustedData: true,
@@ -122,8 +132,8 @@ it("frames overview and resolves branch CI in the caller worktree", async () => 
     linkedPr: { checks: [{ conclusion: "SUCCESS" }] },
     issues: [{ number: 3 }],
   });
-  expect(dispatch).not.toHaveBeenCalled();
-  expect(run.mock.calls.every((c) => c[2] === "/tree")).toBe(true);
+  expect(dispatch).toHaveBeenCalled();
+  expect(run.mock.calls.every((c) => c[2] === "/resolved")).toBe(true);
 });
 it("frames PR details, issue content and failing logs from the resolved thread", async () => {
   const check = {
@@ -184,8 +194,12 @@ it.each([undefined, false])(
   "previews and creates PRs with draft %s",
   async (draft) => {
     const { tools, run } = agents(
+      repo,
       "dev",
+      "abc",
+      repo,
       "dev",
+      "abc",
       "https://github.com/a/b/pull/8",
     );
     const tool = tools.github_create_pr;
@@ -206,22 +220,22 @@ it.each([undefined, false])(
     expect(summary?.detail).toMatch(/dev[\s\S]*main[\s\S]*start/);
     expect(summary?.detail).not.toContain("end");
     expect(await tool.handler(input, caller)).toMatchObject({ number: 8 });
-    expect(run.mock.calls[2][1].includes("--draft")).toBe(draft !== false);
-    expect(run.mock.calls[2][1]).toContain(body);
+    expect(run.mock.calls[6][1].includes("--draft")).toBe(draft !== false);
+    expect(run.mock.calls[6][1]).toContain(body);
   },
 );
 it.each(["pr", "issue"])("previews and posts %s comments", async (kind) => {
-  const { tools, run } = agents("url");
+  const { tools, run } = agents(repo, repo, "url");
   const tool = tools.github_comment;
   const input = { kind, number: 3, body: "preview" + "a".repeat(600) };
   const summary = await tool.confirmSummary!(input, caller);
   expect(summary?.title).toContain(kind === "pr" ? "PR #3" : "Issue #3");
   expect(summary?.detail).toMatch(/^preview.*…$/);
-  expect(run).not.toHaveBeenCalled();
+  expect(run).toHaveBeenCalledTimes(1);
   await tool.handler(input, caller);
   expect(run).toHaveBeenCalledWith(
     "gh",
-    [kind, "comment", "3", "--body-file", "-"],
+    [kind, "comment", "3", "--body-file", "-", "--repo", "a/b"],
     "/resolved",
     input.body,
   );
@@ -249,4 +263,86 @@ it("rejects invalid inputs and scope overrides", async () => {
     tools.github_overview.handler({}, { ...caller, worktreePath: "relative" }),
   ).rejects.toThrow();
   expect(run).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["other", "abc"],
+  ["dev", "def"],
+])("rejects stale approval on %s at %s", async (branch, sha) => {
+  const { tools, run } = agents(repo, "dev", "abc", repo, branch, sha);
+  const action = await tools.github_create_pr.prepare!(
+    { title: "feature" },
+    caller,
+  );
+  expect(action.confirm?.detail).toMatch(
+    /a\/b.*\nHead: dev \(abc\)\nBase: main/,
+  );
+  await expect(action.execute()).rejects.toThrow(/Stale approval/);
+  expect(run.mock.calls.some(([, args]) => args.includes("create"))).toBe(
+    false,
+  );
+});
+it("pins the reviewed default base and repository", async () => {
+  const { tools, run } = agents(
+    repo,
+    "dev",
+    "abc",
+    repo.replace("main", "next"),
+    "dev",
+    "abc",
+    "https://github.com/a/b/pull/8",
+  );
+  const action = await tools.github_create_pr.prepare!(
+    { title: "feature" },
+    caller,
+  );
+  await action.execute();
+  expect(run.mock.calls.at(-1)?.[1]).toEqual([
+    "pr",
+    "create",
+    "--repo",
+    "a/b",
+    "--head",
+    "dev",
+    "--title",
+    "feature",
+    "--body",
+    "",
+    "--base",
+    "main",
+    "--draft",
+  ]);
+});
+it("binds comment input and rejects a changed repository", async () => {
+  const { tools, run } = agents(
+    repo,
+    repo,
+    "url",
+    repo,
+    repo.replace("a/b", "c/d"),
+  );
+  const tool = tools.github_comment;
+  const input = { kind: "issue", number: 4, body: "reviewed" };
+  const action = await tool.prepare!(input, caller);
+  Object.assign(input, { kind: "pr", number: 7, body: "changed" });
+  await action.execute();
+  expect(run.mock.calls[2]).toEqual([
+    "gh",
+    ["issue", "comment", "4", "--body-file", "-", "--repo", "a/b"],
+    "/resolved",
+    "reviewed",
+  ]);
+  const stale = await tool.prepare!(input, caller);
+  await expect(stale.execute()).rejects.toThrow(/Stale approval/);
+  expect(run).toHaveBeenCalledTimes(5);
+});
+
+it("checks the approved SHA on legacy confirmation and handler calls", async () => {
+  const { tools, run } = agents(repo, "dev", "abc", repo, "dev", "def");
+  const input = { title: "feature" };
+  await tools.github_create_pr.confirmSummary!(input, caller);
+  await expect(tools.github_create_pr.handler(input, caller)).rejects.toThrow(
+    /Stale approval/,
+  );
+  expect(run).toHaveBeenCalledTimes(6);
 });

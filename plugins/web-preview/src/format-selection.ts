@@ -1,3 +1,4 @@
+import { pageAddress } from "./page-address";
 import type { ElementSelection, ElementSelectionItem } from "./host";
 const badge = (s: ElementSelectionItem) =>
   "<" + (s.componentName || s.tagName) + ">";
@@ -25,16 +26,6 @@ function describe(s: ElementSelectionItem) {
   ]
     .filter(Boolean)
     .join("\n\n");
-}
-
-export function pageAddress(value: string) {
-  try {
-    const url = new URL(value);
-    if (/^https?:$/.test(url.protocol)) return url.origin + url.pathname;
-  } catch {
-    /* Never share an invalid raw address. */
-  }
-  return "";
 }
 
 export function formatSelection(s: ElementSelection, locale = "en") {

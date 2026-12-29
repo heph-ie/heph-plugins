@@ -25,9 +25,9 @@ import {
   type DesktopBrowserView,
   type BrowserState,
 } from "./host";
-import { pageAddress } from "./format-selection";
-import { registerTab } from "./client-bridge";
-import type { BridgeTab } from "./bridge";
+import { pageAddress } from "./page-address";
+import { registerTab, type Grant, type Transport } from "./client-bridge";
+
 import { handoff } from "./handoff";
 
 const storageKey = "heph.web-preview.recents";
@@ -153,7 +153,9 @@ export function WebPreviewPanel({
   const [focused, focus] = useState(false);
   const [menu, setMenu] = useState<false | "more" | "share">(false);
   const tab = useRef<ReturnType<typeof registerTab>>(undefined);
-  const [sharing, setSharing] = useState<BridgeTab["shared"]>("none");
+  const [grant, setGrant] = useState<Grant>({ kind: "none" });
+  const [transport, setTransport] = useState<Transport>("connecting");
+  const [published, setPublished] = useState<number>();
   const [shareable, setShareable] = useState(false);
   const overflow = useRef<HTMLDivElement>(null);
   const [recent, setRecent] = useState(readRecent);
@@ -301,12 +303,18 @@ export function WebPreviewPanel({
         setView(v);
         v.setVisible(false);
         const initial = current.current;
-        tab.current = registerTab(ctx, v, (mode, available) => {
-          setSharing(mode);
-          setShareable(available);
-          if (mode === "none")
-            setMenu((current) => (current === "share" ? false : current));
-        });
+        tab.current = registerTab(
+          ctx,
+          v,
+          (mode, available, status, revision) => {
+            setGrant(mode);
+            setTransport(status);
+            setPublished(revision);
+            setShareable(available);
+            if (mode.kind === "none")
+              setMenu((current) => (current === "share" ? false : current));
+          },
+        );
         const unsubscribe = v.subscribe((s) => {
           if (disposed) return;
           tab.current?.update(s);
@@ -325,7 +333,7 @@ export function WebPreviewPanel({
         cleanup = () => {
           tab.current?.dispose();
           tab.current = undefined;
-          setSharing("none");
+          setGrant({ kind: "none" });
           setShareable(false);
           setMenu(false);
           unsubscribe();
@@ -402,10 +410,14 @@ export function WebPreviewPanel({
     else go(history.items[index], index);
   }
   const t = (en: string, zh: string) => tr(ctx, en, zh);
-  const shared = sharing !== "none";
-  const actions = sharing === "actions";
+  const shared = grant.kind !== "none";
+  const actions = grant.kind === "actions";
   const shareLabel = shared
-    ? t("Shared", "已共享")
+    ? transport === "offline"
+      ? t("Offline", "未连接")
+      : transport !== "online" || published !== grant.revision
+        ? t("Reconnecting…", "重连中…")
+        : t("Shared", "已共享")
     : t("Share with agents", "共享给智能体");
   const busy = browser ? state?.loading : loading;
   const external = t("Open externally", "在外部浏览器打开");

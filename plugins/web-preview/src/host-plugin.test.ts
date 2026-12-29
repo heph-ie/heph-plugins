@@ -225,3 +225,50 @@ it.each(["abort", "timeout", "disconnect"])(
       });
   },
 );
+
+it("acknowledges the published revision and strips query and fragment from all agent URL fields", async () => {
+  const { run, connect } = await setup();
+  const { ws, request, reply } = await connect();
+  const url = origin + "/path?secret=1#token";
+  const ack = once(ws, "message");
+  ws.send(
+    JSON.stringify({
+      type: "state",
+      windowId: "main",
+      tabs: [{ ...tab, url, revision: 12 }],
+    }),
+  );
+  expect(JSON.parse(String((await ack)[0]))).toEqual({
+    type: "published",
+    tabId: "one",
+    revision: 12,
+  });
+  expect(await run("list_tabs")).toMatchObject({
+    tabs: [{ url: origin + "/path" }],
+  });
+  const page = run("snapshot", { tabId });
+  reply((await request()).id, {
+    generation: "g",
+    url,
+    title: "",
+    tree: "",
+    truncated: false,
+  });
+  expect(await page).toMatchObject({ url: origin + "/path" });
+  const logs = run("console_messages", { tabId });
+  reply((await request()).id, {
+    messages: [
+      {
+        seq: 1,
+        level: "debug",
+        text: "hello",
+        timestamp: 1,
+        url: "https://cdn.test/file.js?key=secret#frag",
+      },
+    ],
+    nextSince: 1,
+  });
+  expect(await logs).toMatchObject({
+    messages: [{ url: "https://cdn.test/file.js" }],
+  });
+});

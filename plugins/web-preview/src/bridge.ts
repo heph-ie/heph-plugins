@@ -4,6 +4,7 @@ export interface BridgeTab {
   url: string;
   title: string;
   origin: string;
+  revision?: number;
   shared: "none" | "read" | "actions";
 }
 

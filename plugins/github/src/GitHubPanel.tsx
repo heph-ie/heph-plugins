@@ -550,16 +550,16 @@ export function GitHubPanel({ ctx, target, zh, load }: Props) {
                       } catch (e) {
                         throw Error(
                           t(
-                            "Could not queue task. Check Automations. ",
-                            "无法排队，请检查自动化插件。 ",
+                            "Could not add task. Check the Tasks plugin (heph.todos). ",
+                            "无法添加任务，请检查任务看板插件（heph.todos）。 ",
                           ) + message(e),
                         );
                       }
-                      notify(t("Task queued", "任务已排队"));
+                      notify(t("Task added", "已添加任务"));
                     })
                   }
                 >
-                  {t("Queue as task", "加入任务队列")}
+                  {t("Add to backlog", "加入待办")}
                 </button>
               </div>
             </>

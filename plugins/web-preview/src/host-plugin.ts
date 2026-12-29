@@ -1,3 +1,4 @@
+import { pageAddress } from "./page-address.js";
 import type {
   AgentToolCallerContext,
   HephHostContext,
@@ -22,6 +23,7 @@ const stateSchema = z.object({
       url: z.string(),
       title: z.string(),
       origin: z.string(),
+      revision: z.int().nonnegative().optional(),
       shared: z.enum(["none", "read", "actions"]),
     }),
   ),
@@ -194,7 +196,7 @@ const logs = z.object({
         seq: z.int(),
         level: z.string(),
         text: z.string(),
-        url: z.string().optional(),
+        url: z.string().transform(pageAddress).optional(),
         line: z.number().optional(),
         timestamp: z.number(),
       }),
@@ -278,6 +280,10 @@ export default function apply(ctx: HephHostContext) {
         }
         windows.set(windowId, session);
         session.tabs = new Map(msg.tabs.map((t) => [t.tabId, t]));
+        for (const { tabId, revision, shared } of msg.tabs) {
+          if (revision !== undefined && shared !== "none")
+            ws.send(JSON.stringify({ type: "published", tabId, revision }));
+        }
         // Revocation wins over responses that are still in flight.
         for (const { request, finish } of session.pending.values()) {
           const error = denial(session.tabs.get(request.tabId), request);
@@ -334,7 +340,7 @@ export default function apply(ctx: HephHostContext) {
           : {
               tabId,
               shared: tab.shared,
-              url: tab.url,
+              url: pageAddress(tab.url),
               title: tab.title,
               origin: tab.origin,
             },
@@ -401,7 +407,11 @@ export default function apply(ctx: HephHostContext) {
           const page = snapshot.safeParse(result);
           if (!page.success) return unavailable;
           if (origin(page.data.url) !== tab.origin) return grant;
-          return { ...page.data, _untrustedData: true };
+          return {
+            ...page.data,
+            url: pageAddress(page.data.url),
+            _untrustedData: true,
+          };
         }
         if (method === "consoleMessages") {
           const entries = logs.safeParse(result);

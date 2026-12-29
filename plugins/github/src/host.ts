@@ -27,16 +27,14 @@ export function register(ctx: Context, run?: Runner) {
   }) {
     const workspaceId = string(p.workspaceId),
       threadId = optional(p.threadId);
-    const path =
-      optional(p.worktreePath) ??
-      (
-        (await ctx.rpc.dispatch("workspace.resolveRoot", {
-          workspaceId,
-          threadId,
-        })) as { rootPath: string }
-      ).rootPath;
+    const { rootPath: path } = (await ctx.rpc.dispatch(
+      "workspace.resolveRoot",
+      { workspaceId, threadId },
+    )) as { rootPath: string };
     if (!isAbsolute(string(path)))
       throw Error("Expected absolute workspace path");
+    if (p.worktreePath !== undefined && string(p.worktreePath) !== path)
+      throw Error("Worktree path does not match resolved workspace root");
     return github(path, run);
   }
   if (ctx.agentTools) registerTools(ctx.agentTools, repository);
@@ -80,6 +78,10 @@ export default function apply(ctx: HephHostContext) {
   register(ctx);
 }
 
+type Prepared = {
+  confirm: { title: string; detail: string };
+  execute(): Promise<object>;
+};
 type Api = ReturnType<typeof github>;
 const preview = (body: string) =>
   body.length > 500 ? body.slice(0, 500) + "…" : body;
@@ -101,11 +103,8 @@ function registerTools(
     properties: Record<string, unknown>,
     required: string[],
     parse: (p: Record<string, unknown>) => T,
-    invoke: (api: Api, input: T) => Promise<object>,
-    confirm?: (
-      input: T,
-      caller: AgentToolCallerContext,
-    ) => ReturnType<NonNullable<AgentToolSpec["confirmSummary"]>>,
+    invoke: ((api: Api, input: T) => Promise<object>) | undefined,
+    prepareAction?: (api: Api, input: T) => Promise<Prepared>,
   ) {
     function parseInput(raw: unknown) {
       if (
@@ -117,7 +116,18 @@ function registerTools(
         throw Error("Invalid GitHub input");
       return parse(raw as Record<string, unknown>);
     }
-    registry.register({
+    const prepare = prepareAction
+      ? async (raw: unknown, caller: AgentToolCallerContext) => {
+          const input = parseInput(raw);
+          return prepareAction(await repository(caller), input);
+        }
+      : undefined;
+    // Legacy hosts pass the same parsed input through confirmation and execution.
+    const pending = new WeakMap<
+      object,
+      { caller: AgentToolCallerContext; action: Prepared }
+    >();
+    const spec: AgentToolSpec = {
       name,
       description,
       inputJsonSchema: {
@@ -127,17 +137,41 @@ function registerTools(
         additionalProperties: false,
       },
       parseInput,
-      risk: confirm ? "confirm" : "read",
-      roleScope: confirm ? "lead" : "all",
-      confirmSummary: confirm
-        ? (raw, caller) => confirm(parseInput(raw), caller)
+      risk: prepare ? "confirm" : "read",
+      roleScope: prepare ? "lead" : "all",
+      prepare,
+      confirmSummary: prepare
+        ? async (raw, caller) => {
+            const action = await prepare(raw, caller);
+            pending.set(raw as object, { caller, action });
+            return action.confirm;
+          }
         : undefined,
       async handler(raw, caller) {
+        if (prepare) {
+          const saved = pending.get(raw as object);
+          pending.delete(raw as object);
+          if (saved) {
+            if (
+              saved.caller.workspaceId !== caller.workspaceId ||
+              saved.caller.threadId !== caller.threadId ||
+              saved.caller.worktreePath !== caller.worktreePath
+            )
+              throw Error(
+                "Stale approval: workspace changed. Request fresh approval.",
+              );
+            return saved.action.execute();
+          }
+          return (await prepare(raw, caller)).execute();
+        }
         const input = parseInput(raw);
-        const result = await invoke(await repository(caller), input);
-        return confirm ? result : { ...result, _untrustedData: true };
+        return {
+          ...(await invoke!(await repository(caller), input)),
+          _untrustedData: true,
+        };
       },
-    });
+    };
+    registry.register(spec);
   }
   tool(
     "github_overview",
@@ -193,11 +227,17 @@ function registerTools(
         draft: p.draft ?? true,
       };
     },
-    (api, p) => api.createPr(p),
-    async (p, caller) => ({
-      title: `Create ${p.draft ? "draft" : "ready"} PR: ${p.title}`,
-      detail: `Head: ${await (await repository(caller)).branchName()}\nBase: ${p.base ?? "repository default"}\n\n${preview(p.body)}`,
-    }),
+    undefined,
+    async (api, p) => {
+      const target = await api.preparePr(p.base);
+      return {
+        confirm: {
+          title: `Create ${p.draft ? "draft" : "ready"} PR: ${p.title}`,
+          detail: `Repository: ${target.repo}\nHead: ${target.headBranch} (${target.headSha})\nBase: ${target.baseBranch}\n\n${preview(p.body)}`,
+        },
+        execute: () => api.createPr(p, target),
+      };
+    },
   );
   tool(
     "github_comment",
@@ -218,10 +258,16 @@ function registerTools(
         body: string(p.body),
       } as const;
     },
-    (api, p) => api.comment(p),
-    (p) => ({
-      title: `Comment on ${p.kind === "pr" ? "PR" : "Issue"} #${p.number}`,
-      detail: preview(p.body),
-    }),
+    undefined,
+    async (api, p) => {
+      const repo = await api.prepareComment();
+      return {
+        confirm: {
+          title: `Comment on ${p.kind === "pr" ? "PR" : "Issue"} #${p.number} in ${repo}`,
+          detail: preview(p.body),
+        },
+        execute: () => api.comment(p, repo),
+      };
+    },
   );
 }

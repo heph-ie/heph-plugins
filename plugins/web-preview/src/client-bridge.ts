@@ -1,3 +1,4 @@
+import { pageAddress } from "./page-address";
 import type {
   BridgeRequest,
   BridgeResponse,
@@ -7,7 +8,18 @@ import type {
 import type { BrowserState, DesktopBrowserView, Host } from "./host";
 
 type Sharing = BridgeTab["shared"];
+export type Transport = "connecting" | "online" | "reconnecting" | "offline";
+export type Grant =
+  | { kind: "none" }
+  | {
+      kind: "read" | "actions";
+      workspaceId: string;
+      origin: string;
+      revision: number;
+    };
 type Tab = {
+  status(transport: Transport): void;
+  published(revision: number): void;
   state(): BridgeTab | undefined;
   request(request: BridgeRequest): Promise<unknown>;
 };
@@ -62,6 +74,11 @@ function connect(ctx: Host, ws: NonNullable<Host["ws"]>) {
   let retry: ReturnType<typeof setTimeout> | undefined;
   let delay = 500;
 
+  let transport: Transport = "connecting";
+  function setTransport(next: Transport) {
+    transport = next;
+    for (const tab of tabs.values()) tab.status(next);
+  }
   function publish() {
     if (socket?.readyState !== WebSocket.OPEN) return;
     const state: BridgeState = {
@@ -69,11 +86,18 @@ function connect(ctx: Host, ws: NonNullable<Host["ws"]>) {
       windowId,
       tabs: Array.from(tabs.values()).flatMap((tab) => tab.state() ?? []),
     };
-    socket.send(JSON.stringify(state));
+    try {
+      socket.send(JSON.stringify(state));
+    } catch {
+      const failed = socket;
+      reconnect();
+      failed.close();
+    }
   }
   function reconnect() {
     socket = undefined;
     if (tabs.size) {
+      setTransport(transport === "online" ? "reconnecting" : "offline");
       retry = setTimeout(open, delay);
       delay = Math.min(delay * 2, 15000);
     }
@@ -87,23 +111,28 @@ function connect(ctx: Host, ws: NonNullable<Host["ws"]>) {
       return;
     }
     connection.onopen = () => {
+      if (connection !== socket) return;
+      setTransport("online");
       delay = 500;
       publish();
     };
-    connection.onclose = reconnect;
+    connection.onclose = () => {
+      if (connection === socket) reconnect();
+    };
     connection.onmessage = async (event) => {
-      let request: BridgeRequest;
+      let request:
+        BridgeRequest | { type: "published"; tabId: string; revision: number };
       try {
         request = JSON.parse(event.data);
       } catch {
         return;
       }
-      if (
-        request?.type !== "request" ||
-        typeof request.id !== "string" ||
-        connection !== socket
-      )
+      if (connection !== socket) return;
+      if (request?.type === "published") {
+        tabs.get(request.tabId)?.published(request.revision);
         return;
+      }
+      if (request?.type !== "request" || typeof request.id !== "string") return;
       const tab = tabs.get(request.tabId);
       const result = tab
         ? await tab.request(request).catch(browserFailure)
@@ -123,6 +152,7 @@ function connect(ctx: Host, ws: NonNullable<Host["ws"]>) {
     publish,
     add(id: string, tab: Tab) {
       tabs.set(id, tab);
+      tab.status(transport);
       if (tabs.size === 1) open();
       else publish();
       return () => {
@@ -140,7 +170,12 @@ function connect(ctx: Host, ws: NonNullable<Host["ws"]>) {
 export function registerTab(
   ctx: Host,
   view: DesktopBrowserView,
-  notify: (sharing: Sharing, available: boolean) => void,
+  notify: (
+    grant: Grant,
+    available: boolean,
+    transport: Transport,
+    publishedRevision?: number,
+  ) => void,
 ) {
   if (!ctx.ws || !view.snapshot) return;
   const bridge = windows.get(ctx) ?? connect(ctx, ctx.ws);
@@ -151,13 +186,27 @@ export function registerTab(
   let url = "",
     title = "",
     origin = "";
-  let shared: Sharing = "none";
+  let current: Grant = { kind: "none" };
+  let transport: Transport = "connecting";
+  let publishedRevision: number | undefined;
   let revision = 0;
+  function report() {
+    notify(
+      current,
+      Boolean(workspaceId && origin),
+      transport,
+      publishedRevision,
+    );
+  }
   function share(mode: Sharing) {
-    if (mode === "actions" && shared === "none") return;
+    if (mode === "actions" && current.kind === "none") return;
     revision++;
-    shared = workspaceId && origin ? mode : "none";
-    notify(shared, Boolean(workspaceId && origin));
+    current =
+      workspaceId && origin && mode !== "none"
+        ? { kind: mode, workspaceId, origin, revision }
+        : { kind: "none" };
+    publishedRevision = undefined;
+    report();
     bridge.publish();
   }
   const unsubscribe = ctx.workbench.subscribe?.(() => {
@@ -167,13 +216,42 @@ export function registerTab(
   });
 
   const remove = bridge.add(tabId, {
+    status(next) {
+      transport = next;
+      if (next !== "online") publishedRevision = undefined;
+      report();
+    },
+    published(value) {
+      if (
+        transport === "online" &&
+        current.kind !== "none" &&
+        value === current.revision &&
+        publishedRevision !== value
+      ) {
+        publishedRevision = value;
+        report();
+      }
+    },
     state() {
       if (!workspaceId) return;
-      const info =
-        shared === "none"
-          ? { url: "", title: "", origin: "" }
-          : { url, title, origin };
-      return { tabId, workspaceId, shared, ...info };
+      if (current.kind === "none")
+        return {
+          tabId,
+          workspaceId,
+          shared: "none",
+          url: "",
+          title: "",
+          origin: "",
+        };
+      return {
+        tabId,
+        workspaceId: current.workspaceId,
+        shared: current.kind,
+        revision: current.revision,
+        url: pageAddress(url),
+        title,
+        origin: current.origin,
+      };
     },
     async request({
       workspaceId: target,
@@ -181,20 +259,40 @@ export function registerTab(
       method,
       params,
     }) {
-      if (target !== workspaceId || workspace() !== target || shared === "none")
+      if (
+        current.kind === "none" ||
+        target !== current.workspaceId ||
+        workspace() !== target
+      )
         return grant;
-      if (expectedOrigin !== origin) return blocked;
+      if (expectedOrigin !== current.origin) return blocked;
       const before = revision;
       const options = { ...params, expectedOrigin };
       let result: unknown;
       switch (method) {
-        case "snapshot":
-        case "consoleMessages":
+        case "snapshot": {
+          const page = await view.snapshot?.(options);
+          if (!page) return unavailable;
+          if (pageOrigin(page.url) !== expectedOrigin) return grant;
+          result = { ...page, url: pageAddress(page.url) };
+          break;
+        }
+        case "consoleMessages": {
+          const entries = await view.consoleMessages?.(options);
+          if (!entries) return unavailable;
+          result = {
+            ...entries,
+            messages: entries.messages.map((entry) =>
+              entry.url ? { ...entry, url: pageAddress(entry.url) } : entry,
+            ),
+          };
+          break;
+        }
         case "screenshot":
           result = await view[method]?.(options);
           break;
         default: {
-          if (shared !== "actions")
+          if (current.kind !== "actions")
             return {
               ok: false,
               code: "browser_control_required",
@@ -269,7 +367,7 @@ export function registerTab(
       if (origin !== next) {
         origin = next;
         share("none");
-      } else if (shared !== "none") bridge.publish();
+      } else if (current.kind !== "none") bridge.publish();
     },
     dispose() {
       revision++;
