@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@heph/plugin-sdk/*": ["../../../codeg/packages/plugin-sdk/src/*"]
+    },
+    "strict": true,
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "target": "ES2022",
+    "moduleResolution": "Bundler",
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}

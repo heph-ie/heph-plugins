@@ -1,7 +1,22 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T14:25:00Z",
+  "updatedAt": "2026-12-29T00:00:00Z",
   "plugins": [
+    {
+      "id": "heph.github",
+      "name": "GitHub",
+      "nameZh": "GitHub",
+      "description": "Inspect pull requests, CI checks, failed job logs, and issues, and send them straight to your agent.",
+      "descriptionZh": "查看当前仓库的 PR、CI 检查、失败日志与 Issue，并一键回传给 Agent 修复。",
+      "version": "1.0.0",
+      "kind": "hybrid",
+      "author": "Heph",
+      "license": "MIT",
+      "repo": "https://github.com/heph-ie/heph-plugins",
+      "ref": "main",
+      "path": "plugins/github",
+      "tags": ["github", "ci", "issues"]
+    },
     {
       "id": "heph.github-vscode-theme",
       "name": "GitHub Themes",
