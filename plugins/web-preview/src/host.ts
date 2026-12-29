@@ -1,37 +1,11 @@
-interface BrowserRequest {
-  requestId?: string;
-  navigationGeneration?: number;
-}
-export interface BrowserState extends BrowserRequest {
-  status?: "mounting" | "ready" | "crashed" | "disposed";
-  url: string;
-  title: string;
-  canGoBack: boolean;
-  canGoForward: boolean;
-  loading: boolean;
-}
+import type { DesktopBrowserView } from "@heph/plugin-sdk/client";
+export type {
+  DesktopBrowserView,
+  BrowserState,
+  ElementSelectionItem,
+  ElementSelection,
+} from "@heph/plugin-sdk/client";
 
-export interface ElementSelectionItem {
-  tagName: string;
-  selector: string;
-  componentName?: string;
-  source?: { file: string; line?: number; column?: number };
-  htmlPreview?: string;
-  styles?: Record<string, string>;
-}
-export interface ElementSelection extends ElementSelectionItem, BrowserRequest {
-  pageUrl: string;
-  pageTitle?: string;
-  screenshot?: Blob;
-  comment?: string;
-  action?: "attach" | "send" | "copy";
-  elements?: ElementSelectionItem[];
-}
-export interface PickElementOptions extends BrowserRequest {
-  locale?: "en" | "zh-CN";
-  theme?: "light" | "dark";
-  canSend?: boolean;
-}
 export interface Attachment {
   target?: Target;
   kind?: "element" | "pdf" | "file" | "generic";
@@ -41,20 +15,6 @@ export interface Attachment {
   text: string;
   files?: File[];
   submit?: boolean;
-}
-
-export interface DesktopBrowserView {
-  clearCookies?(): Promise<void>;
-  navigate(url: string): Promise<void>;
-  back(): Promise<void>;
-  forward(): Promise<void>;
-  reload(): Promise<void>;
-  stop(): Promise<void>;
-  setVisible(visible: boolean): void;
-  subscribe(listener: (state: BrowserState) => void): () => void;
-  pickElement(options?: PickElementOptions): Promise<ElementSelection | null>;
-  cancelPickElement?(requestId?: string): void;
-  dispose(): void;
 }
 
 export interface DesktopBrowserService {
@@ -112,7 +72,9 @@ interface ActionCapabilities {
 }
 export interface Host extends ActionCapabilities {
   ui: { register<K extends keyof Slots>(kind: K, spec: Slots[K]): void };
+  ws?: { open(path: string): WebSocket };
   workbench: {
+    subscribe?(listener: () => void): () => void;
     getSnapshot(): {
       locale: string;
       activeWorkspaceId: string | null;

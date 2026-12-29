@@ -8,6 +8,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { BridgeState, BridgeResponse } from "./bridge";
 import apply, { HtmlPreview } from "./client";
 import { WebPreviewPanel, normalize } from "./WebPreviewPanel";
 import { formatSelection } from "./format-selection";
@@ -27,6 +28,7 @@ function host() {
   const ctx = {
     ui: { register: vi.fn() },
     workbench: {
+      subscribe: vi.fn((_listener: () => void) => vi.fn()),
       getSnapshot: () => ({
         locale: "en",
         activeWorkspaceId: "w",
@@ -167,10 +169,19 @@ it("bounds snippets and fences embedded backticks", () => {
   expect(md).not.toContain("initial");
   expect(md.length).toBeLessThan(4500);
 });
-function desktop(empty = false) {
+function desktop(empty = false, ws?: Host["ws"]) {
   const ctx = host();
+  const { subscribe } = ctx.workbench;
   const unsubscribe = vi.fn();
   const view = {
+    snapshot: vi.fn(async () => ({
+      generation: "g",
+      tree: "hello",
+      title: "",
+      url: selection.pageUrl,
+      truncated: false,
+    })),
+    click: vi.fn(async () => ({ ok: false, error: "browser_stale_ref" })),
     navigate: vi.fn(async () => {}),
     reload: vi.fn(),
     stop: vi.fn(),
@@ -197,11 +208,15 @@ function desktop(empty = false) {
   };
   const panel = render(
     <WebPreviewPanel
-      ctx={{ ...ctx, desktop: { browser } }}
+      ctx={{
+        ...ctx,
+        ws,
+        desktop: { browser },
+      }}
       params={empty ? undefined : { url: selection.pageUrl }}
     />,
   );
-  return { ctx, browser, view, panel, unsubscribe };
+  return { ctx, browser, view, panel, unsubscribe, subscribe };
 }
 it("switches profiles, clears cookies and disposes every subscription", async () => {
   const { ctx, browser, view, panel, unsubscribe } = desktop();
@@ -710,3 +725,158 @@ it.each([false, true])(
       );
   },
 );
+
+async function bridgeFixture() {
+  const frames: Array<BridgeState | BridgeResponse> = [];
+  const socket = {
+    readyState: WebSocket.OPEN,
+    send: (message: string) => frames.push(JSON.parse(message)),
+    close: vi.fn(),
+    onmessage: vi.fn(),
+    onopen: vi.fn(),
+    onclose: vi.fn(),
+  };
+  const open = vi.fn(() => socket as unknown as WebSocket);
+  const fixture = desktop(false, { open });
+  await waitFor(() =>
+    expect(open).toHaveBeenCalledWith("/api/plugins/web-preview/bridge"),
+  );
+  socket.onopen();
+  const state = () => frames.filter((x) => x.type === "state").at(-1)!.tabs[0];
+  const emit = (url: string) =>
+    act(() =>
+      fixture.view.subscribe.mock.calls[0][0]({
+        url,
+        title: "Example",
+        loading: false,
+        canGoBack: true,
+        canGoForward: false,
+      }),
+    );
+  async function call(method: string, params = {}, workspaceId = "w") {
+    await socket.onmessage({
+      data: JSON.stringify({
+        type: "request",
+        tabId: state().tabId,
+        id: "req",
+        workspaceId,
+        method,
+        params,
+        origin: "https://example.org",
+      }),
+    });
+    expect(frames.at(-1)).toMatchObject({ type: "response", id: "req" });
+    const response = frames.at(-1);
+    if (response?.type !== "response") throw Error("Expected bridge response");
+    return response.result;
+  }
+  return { ...fixture, open, socket, call, state, emit };
+}
+
+it("enforces consent and immediately clears both grants on a cross-origin navigation", async () => {
+  const { view, state, call, emit, socket, panel } = await bridgeFixture();
+  expect(state()).toMatchObject({
+    shared: "none",
+    url: "",
+    origin: "",
+    title: "",
+  });
+  expect(await call("snapshot")).toMatchObject({
+    code: "browser_grant_required",
+  });
+  expect(view.snapshot).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByLabelText("Share with agents"));
+  expect(state()).toMatchObject({
+    shared: "read",
+    url: selection.pageUrl,
+    title: "Example",
+  });
+  expect(await call("snapshot")).toMatchObject({ tree: "hello" });
+  expect(view.snapshot).toHaveBeenCalledWith({
+    expectedOrigin: "https://example.org",
+  });
+  view.snapshot.mockRejectedValueOnce(Error("IPC failure: browser_stale_ref"));
+  expect(await call("snapshot")).toMatchObject({ code: "browser_stale_ref" });
+  expect(await call("click")).toMatchObject({
+    code: "browser_control_required",
+  });
+  expect(view.click).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Shared"));
+  fireEvent.click(screen.getByText("Allow actions"));
+  expect(await call("click", { generation: "g", ref: "1" })).toMatchObject({
+    code: "browser_stale_ref",
+  });
+  expect(view.click).toHaveBeenCalledOnce();
+  expect(
+    await call("navigate", { url: "https://example.org:9000/" }),
+  ).toMatchObject({ code: "browser_cross_origin_blocked" });
+  expect(view.navigate).toHaveBeenCalledOnce();
+  expect(await call("navigate", { url: "https://example.org/path" })).toEqual({
+    ok: true,
+  });
+  expect(view.navigate).toHaveBeenLastCalledWith(
+    "https://example.org/path",
+    "https://example.org",
+  );
+  emit("https://example.org/path");
+  expect(state().shared).toBe("actions");
+  emit("https://other.org/path");
+  expect(state()).toMatchObject({
+    shared: "none",
+    url: "",
+    origin: "",
+    title: "",
+  });
+  expect(screen.queryByText("Allow actions")).toBeNull();
+  fireEvent.click(screen.getByLabelText("Share with agents"));
+  expect(state().shared).toBe("read");
+  fireEvent.click(screen.getByText("Shared"));
+  expect(screen.getByText("Allow actions").getAttribute("aria-checked")).toBe(
+    "false",
+  );
+  fireEvent.click(screen.getByText("Stop sharing"));
+  expect(state().shared).toBe("none");
+  panel.unmount();
+  expect(socket.close).toHaveBeenCalledOnce();
+});
+
+it("rejects foreign requests and drops in-flight responses when workspace changes", async () => {
+  const { ctx, subscribe, view, state, call } = await bridgeFixture();
+  fireEvent.click(screen.getByLabelText("Share with agents"));
+  expect(await call("snapshot", {}, "foreign")).toMatchObject({
+    code: "browser_grant_required",
+  });
+  expect(view.snapshot).not.toHaveBeenCalled();
+  const pending = call("snapshot");
+  vi.spyOn(ctx.workbench, "getSnapshot").mockReturnValue({
+    locale: "en",
+    activeWorkspaceId: "new",
+    activeThreadId: "t",
+  });
+  act(() => subscribe.mock.calls[0][0]());
+  expect(state()).toMatchObject({
+    workspaceId: "new",
+    shared: "none",
+    url: "",
+  });
+  expect(await pending).toMatchObject({ code: "browser_grant_required" });
+});
+
+it("re-announces current grants after reconnect and cancels retries on teardown", async () => {
+  const { socket, open, state, panel } = await bridgeFixture();
+  vi.useFakeTimers();
+  try {
+    socket.onclose();
+    fireEvent.click(screen.getByLabelText("Share with agents"));
+    vi.advanceTimersByTime(500);
+    expect(open).toHaveBeenCalledTimes(2);
+    socket.onopen();
+    expect(state().shared).toBe("read");
+    socket.onclose();
+    panel.unmount();
+    vi.advanceTimersByTime(30000);
+    expect(open).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});

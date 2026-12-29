@@ -4,8 +4,9 @@ export type Runner = (
   file: "gh" | "git",
   args: string[],
   cwd: string,
+  stdin?: string,
 ) => Promise<string>;
-export const execute: Runner = (file, args, cwd) =>
+export const execute: Runner = (file, args, cwd, stdin) =>
   new Promise((resolve, reject) => {
     const env = {
       ...process.env,
@@ -14,7 +15,7 @@ export const execute: Runner = (file, args, cwd) =>
       GIT_TERMINAL_PROMPT: "0",
     };
     delete (env as NodeJS.ProcessEnv).GH_REPO;
-    execFile(
+    const child = execFile(
       file,
       args,
       {
@@ -36,6 +37,10 @@ export const execute: Runner = (file, args, cwd) =>
         );
       },
     );
+    if (stdin !== undefined) {
+      child.stdin?.on("error", reject);
+      child.stdin?.end(stdin);
+    }
   });
 export type Note = {
   author?: { login: string } | null;
@@ -91,6 +96,9 @@ export type Detail = PR & {
   comments: Note[];
   reviews: Note[];
   reviewComments: Note[];
+  additions: number;
+  deletions: number;
+  changedFiles: number;
   state: string;
 };
 export type Overview =
@@ -127,6 +135,32 @@ export function github(cwd: string, run: Runner = execute) {
   const branchName = async () =>
     (await run("git", ["branch", "--show-current"], cwd)).trim();
   return {
+    branchName,
+    async comment({
+      kind,
+      number,
+      body,
+    }: {
+      kind: "pr" | "issue";
+      number: number;
+      body: string;
+    }) {
+      if (
+        (kind !== "pr" && kind !== "issue") ||
+        typeof number !== "number" ||
+        typeof body !== "string" ||
+        !body.trim() ||
+        body.includes("\0")
+      )
+        throw Error("Invalid GitHub comment");
+      const output = await run(
+        "gh",
+        [kind, "comment", numeric(number), "--body-file", "-"],
+        cwd,
+        body,
+      );
+      return { url: output.trim() };
+    },
     async overview(): Promise<Overview> {
       try {
         await gh("auth", "status");
@@ -177,12 +211,25 @@ export function github(cwd: string, run: Runner = execute) {
     async prDetail(number: number): Promise<Detail> {
       const id = numeric(number);
       const [pr, pages] = await Promise.all([
-        json<RawPR & Pick<Detail, "body" | "reviews" | "comments" | "state">>(
+        json<
+          RawPR &
+            Pick<
+              Detail,
+              | "body"
+              | "reviews"
+              | "comments"
+              | "state"
+              | "additions"
+              | "deletions"
+              | "changedFiles"
+            >
+        >(
           "pr",
           "view",
           id,
           "--json",
-          fields + ",body,reviews,comments,state",
+          fields +
+            ",body,reviews,comments,state,additions,deletions,changedFiles",
         ),
         json<(Note & { user: Note["author"]; html_url: string })[][]>(
           "api",
@@ -193,6 +240,9 @@ export function github(cwd: string, run: Runner = execute) {
       ]);
       return {
         ...normalizePr(pr),
+        additions: pr.additions,
+        deletions: pr.deletions,
+        changedFiles: pr.changedFiles,
         body: pr.body,
         state: pr.state,
         reviews: pr.reviews,
@@ -207,6 +257,39 @@ export function github(cwd: string, run: Runner = execute) {
             url: html_url,
           })),
       };
+    },
+    async failedChecks(number: number) {
+      const pr = await json<Pick<RawPR, "statusCheckRollup">>(
+        "pr",
+        "view",
+        numeric(number),
+        "--json",
+        "statusCheckRollup",
+      );
+      const checks = (pr.statusCheckRollup ?? [])
+        .map(normalize)
+        .filter((c) =>
+          [
+            "FAILURE",
+            "ERROR",
+            "TIMED_OUT",
+            "ACTION_REQUIRED",
+            "STARTUP_FAILURE",
+            "CANCELLED",
+            "STALE",
+          ].includes(c.conclusion),
+        );
+      const ids = [
+        ...new Set(checks.flatMap((c) => (c.runId ? [c.runId] : []))),
+      ];
+      // Each run contributes at most 24 KiB, even when many jobs failed.
+      const runs = await Promise.all(
+        ids.slice(0, 3).map(async (runId) => ({
+          runId,
+          ...(await this.failedCheckLogs(runId)),
+        })),
+      );
+      return { checks, runs, omittedRuns: ids.length - runs.length };
     },
     async failedCheckLogs(runId: string | number) {
       const bytes = Buffer.from(

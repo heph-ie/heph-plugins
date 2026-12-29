@@ -144,3 +144,51 @@ it("runs the CLI without a shell and caps time and output", async () => {
     true,
   );
 });
+
+it.each(["pr", "issue"] as const)(
+  "sends %s comment verbatim over stdin",
+  async (kind) => {
+    const { api, run } = setup("https://example.test/comment\n");
+    const body = "--help\n$(touch file) ' \" ;";
+    expect(await api.comment({ kind, number: 7, body })).toEqual({
+      url: "https://example.test/comment",
+    });
+    expect(run).toHaveBeenCalledWith(
+      "gh",
+      [kind, "comment", "7", "--body-file", "-"],
+      "/repo",
+      body,
+    );
+  },
+);
+it("rejects malformed comments before running gh", async () => {
+  const { api, run } = setup();
+  for (const input of [
+    { body: " " },
+    { body: "a\0b" },
+    ...[0, -1, 1.2, NaN, 2 ** 53].map((number) => ({ number })),
+  ]) {
+    await expect(
+      api.comment({ kind: "issue", number: 1, body: "ok", ...input }),
+    ).rejects.toThrow();
+  }
+  expect(run).not.toHaveBeenCalled();
+});
+it("bounds log tails across distinct failed runs and skips passing checks", async () => {
+  const statusCheckRollup = [0, 1, 1, 2, 3, 4].map((n) => ({
+    conclusion: n ? "FAILURE" : "SUCCESS",
+    detailsUrl: "https://github.com/o/r/actions/runs/" + (10 + n),
+  }));
+  const { api, run } = setup(
+    { statusCheckRollup },
+    "a".repeat(30000),
+    "two",
+    "three",
+  );
+  const result = await api.failedChecks(5);
+  expect(result.runs.map((r) => r.runId)).toEqual(["11", "12", "13"]);
+  expect(result.runs[0].logs.length).toBe(24576);
+  expect(result.runs[0].truncated).toBe(true);
+  expect(result.omittedRuns).toBe(1);
+  expect(run).toHaveBeenCalledTimes(4);
+});

@@ -5,7 +5,10 @@
     "module": "ESNext",
     "target": "ES2022",
     "moduleResolution": "Bundler",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "paths": {
+      "@heph/plugin-sdk/*": ["../../../codeg/packages/plugin-sdk/src/*"]
+    }
   },
   "include": ["src"]
 }

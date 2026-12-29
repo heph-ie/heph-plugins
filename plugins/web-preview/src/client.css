@@ -8,7 +8,8 @@
   background: var(--bg-surface);
   color: var(--ink-primary);
   font:
-    12px/1.4 system-ui,
+    12px/1.4 Inter,
+    system-ui,
     sans-serif;
 }
 .hwp * {
@@ -16,6 +17,7 @@
 }
 .hwp header,
 .hwp-nav,
+.hwp-overflow,
 .hwp-address,
 .hwp-chips,
 .hwp-recent > div {
@@ -229,4 +231,21 @@
 }
 .hwp iframe {
   background: white;
+}
+.hwp-overflow {
+  gap: 4px;
+}
+.hwp button.hwp-share {
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.hwp-share[aria-pressed="true"]::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
 }

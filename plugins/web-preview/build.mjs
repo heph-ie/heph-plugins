@@ -31,3 +31,16 @@ await build({
     },
   ],
 });
+
+await build({
+  entryPoints: ["src/host-plugin.ts"],
+  outfile: "dist/host.js",
+  bundle: true,
+  format: "esm",
+  platform: "node",
+  minify: true,
+  target: "node22",
+  banner: {
+    js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);',
+  },
+});

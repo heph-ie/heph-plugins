@@ -16,6 +16,7 @@
   ],
   "permissions": [
     "rpc",
+    "agentTools",
     "ui"
   ]
 }

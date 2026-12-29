@@ -26,6 +26,8 @@ import {
   type BrowserState,
 } from "./host";
 import { pageAddress } from "./format-selection";
+import { registerTab } from "./client-bridge";
+import type { BridgeTab } from "./bridge";
 import { handoff } from "./handoff";
 
 const storageKey = "heph.web-preview.recents";
@@ -149,7 +151,10 @@ export function WebPreviewPanel({
   const [state, update] = useState<BrowserState>();
   const [picking, pick] = useState(false);
   const [focused, focus] = useState(false);
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState<false | "more" | "share">(false);
+  const tab = useRef<ReturnType<typeof registerTab>>(undefined);
+  const [sharing, setSharing] = useState<BridgeTab["shared"]>("none");
+  const [shareable, setShareable] = useState(false);
   const overflow = useRef<HTMLDivElement>(null);
   const [recent, setRecent] = useState(readRecent);
   const navigation = useRef<number | undefined>(undefined);
@@ -181,7 +186,9 @@ export function WebPreviewPanel({
       if (e.key === "Escape" && !e.isComposing && e.keyCode !== 229) {
         e.stopPropagation();
         setMenu(false);
-        overflow.current?.querySelector("button")?.focus();
+        overflow.current
+          ?.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')
+          ?.focus();
       }
     };
     document.addEventListener("pointerdown", outside);
@@ -294,8 +301,15 @@ export function WebPreviewPanel({
         setView(v);
         v.setVisible(false);
         const initial = current.current;
+        tab.current = registerTab(ctx, v, (mode, available) => {
+          setSharing(mode);
+          setShareable(available);
+          if (mode === "none")
+            setMenu((current) => (current === "share" ? false : current));
+        });
         const unsubscribe = v.subscribe((s) => {
           if (disposed) return;
+          tab.current?.update(s);
           if (
             s.navigationGeneration !== navigation.current ||
             s.status === "crashed" ||
@@ -309,6 +323,11 @@ export function WebPreviewPanel({
           if (next && next !== current.current) display(next);
         });
         cleanup = () => {
+          tab.current?.dispose();
+          tab.current = undefined;
+          setSharing("none");
+          setShareable(false);
+          setMenu(false);
           unsubscribe();
           v.dispose();
         };
@@ -324,7 +343,7 @@ export function WebPreviewPanel({
       setView(undefined);
       update(undefined);
     };
-  }, [browser, profileId, display, fail, cancel]);
+  }, [browser, profileId, display, fail, cancel, ctx]);
   async function select() {
     if (!view || live.current !== view) return;
     if (picking) return cancel();
@@ -383,6 +402,11 @@ export function WebPreviewPanel({
     else go(history.items[index], index);
   }
   const t = (en: string, zh: string) => tr(ctx, en, zh);
+  const shared = sharing !== "none";
+  const actions = sharing === "actions";
+  const shareLabel = shared
+    ? t("Shared", "已共享")
+    : t("Share with agents", "共享给智能体");
   const busy = browser ? state?.loading : loading;
   const external = t("Open externally", "在外部浏览器打开");
   const openExternal = () => window.open(url, "_blank", "noopener,noreferrer");
@@ -473,15 +497,53 @@ export function WebPreviewPanel({
           </button>
         )}
         <div className="hwp-overflow" ref={overflow}>
+          {shareable && (
+            <button
+              className="hwp-share"
+              title={shareLabel}
+              aria-label={shareLabel}
+              aria-pressed={shared}
+              aria-haspopup={shared ? "menu" : undefined}
+              aria-expanded={shared ? menu === "share" : undefined}
+              onClick={() => {
+                if (shared) setMenu(menu === "share" ? false : "share");
+                else {
+                  setMenu(false);
+                  tab.current?.share("read");
+                }
+              }}
+            >
+              {shared ? shareLabel : t("Share", "共享")}
+            </button>
+          )}
+          {menu === "share" && shared && (
+            <div role="menu" aria-label={shareLabel}>
+              <button
+                role="menuitemcheckbox"
+                aria-checked={actions}
+                onClick={() => tab.current?.share(actions ? "read" : "actions")}
+              >
+                {actions ? <Check /> : <span />}
+                {t("Allow actions", "允许操作")}
+              </button>
+              <button
+                role="menuitem"
+                onClick={() => tab.current?.share("none")}
+              >
+                <X />
+                {t("Stop sharing", "停止共享")}
+              </button>
+            </div>
+          )}
           <button
             title={t("More", "更多")}
             aria-haspopup="menu"
-            aria-expanded={menu}
-            onClick={() => setMenu(!menu)}
+            aria-expanded={menu === "more"}
+            onClick={() => setMenu(menu === "more" ? false : "more")}
           >
             <MoreHorizontal />
           </button>
-          {menu && (
+          {menu === "more" && (
             <div
               role="menu"
               onClick={(e) => {

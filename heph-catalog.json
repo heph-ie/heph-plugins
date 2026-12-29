@@ -55,7 +55,7 @@
       "description": "Previews local HTML files and live web apps with DOM element picking and persistent browser profiles.",
       "descriptionZh": "预览工作区 HTML 与本地/在线网页，支持 DOM 元素拾取回传对话与持久化浏览器配置。",
       "version": "1.0.0",
-      "kind": "ui",
+      "kind": "hybrid",
       "author": "Heph",
       "license": "MIT",
       "repo": "https://github.com/heph-ie/heph-plugins",
