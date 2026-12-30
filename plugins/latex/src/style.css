@@ -1,10 +1,14 @@
 .heph-latex,
-.latex-output {
+.latex-output,
+.latex-settings {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.latex-settings {
+  gap: 20px;
 }
 .heph-latex {
   height: 100%;

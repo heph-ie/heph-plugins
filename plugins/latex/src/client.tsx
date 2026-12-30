@@ -4,7 +4,6 @@ import {
   ConfirmDialog,
   Input,
   Select,
-  SettingsPage,
   SettingsCard,
   SettingsRow,
   StatusBadge,
@@ -338,7 +337,7 @@ export function Setup({
   return (
     <>
       {settings ? (
-        <SettingsPage title={t("LaTeX & TinyTeX", "LaTeX 与 TinyTeX")}>
+        <div className="latex-settings">
           <SettingsCard title={t("Toolchain", "工具链")} actions={badge}>
             <SettingsRow label={engineLabel}>{engine}</SettingsRow>
             {tools && (
@@ -370,7 +369,7 @@ export function Setup({
               {result && output}
             </SettingsRow>
           </SettingsCard>
-        </SettingsPage>
+        </div>
       ) : (
         <div className="heph-latex">
           <header className="latex-row">

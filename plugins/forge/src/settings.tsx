@@ -16,7 +16,6 @@ import {
   Dialog,
   ConfirmDialog,
   Select,
-  SettingsPage,
   SettingsCard,
   SettingsRow,
   StatusBadge,
@@ -103,9 +102,8 @@ export function Settings({ ctx, scope }: { ctx: Context; scope: Scope }) {
     ({ fetch }) => fetch && /^(https?|ssh):/.test(fetch.url),
   );
   return (
-    <>
-      <SettingsPage title={t("Forge & Accounts", "代码托管与账号")}>
-        <SettingsCard
+    <div className="forge-settings">
+      <SettingsCard
           title={t("Accounts", "账号")}
           actions={
             <Button size="sm" onClick={() => start("github")}>
@@ -390,8 +388,7 @@ export function Settings({ ctx, scope }: { ctx: Context; scope: Scope }) {
           )}
         </SettingsCard>
         {!draft && !testing && <div role="status">{busy ? "…" : message}</div>}
-      </SettingsPage>
-    </>
+    </div>
   );
 }
 function normalize(url: string, a?: Account) {
