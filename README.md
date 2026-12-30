@@ -8,7 +8,8 @@ Heph Work reads `heph-catalog.json` from this repository by default under **Sett
 
 | Plugin | Kind | Version | Description |
 | :--- | :---: | :---: | :--- |
-| [`heph.github`](./plugins/github) | Hybrid | `1.0.0` | Review PRs, CI failures and issues with the local GitHub CLI. Attach logs and comments to chat or queue issues as tasks. |
+| [`heph.forge`](./plugins/forge) | Hybrid | `1.0.0` | Git accounts, reviews, CI and Overleaf sync. |
+| [`heph.latex`](./plugins/latex) | Hybrid | `1.0.0` | TinyTeX setup and PDF builds. |
 | [`heph.github-vscode-theme`](./plugins/github-vscode-theme) | Theme | `1.0.0` | GitHub Primer Light Default, Dark Default, and Dark Dimmed color themes with paired automatic light/dark switching and xterm.js terminal palettes. |
 | [`heph.pdf-preview`](./plugins/pdf-preview) | UI | `1.0.0` | Workspace PDF document viewer with text selection, zoom, pagination, in-document search, and chat excerpt attachment. |
 | [`heph.web-preview`](./plugins/web-preview) | UI | `1.0.0` | Workspace HTML previewer and live web browser inspector with persistent desktop profiles and DOM element picking to chat. |

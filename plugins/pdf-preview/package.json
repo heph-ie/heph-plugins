@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "verify": "node verify.mjs ../../../codeg/packages/plugin-sdk/schemas/heph-plugin.v1.schema.json",
     "build": "vite build",
     "test": "vitest run --environment jsdom",
     "typecheck": "tsc --noEmit"

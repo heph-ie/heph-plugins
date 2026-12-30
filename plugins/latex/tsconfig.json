@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "react": ["./node_modules/@types/react/index.d.ts"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "@heph/ui": ["../../../codeg/packages/ui/src/index.ts"],
+      "@heph/plugin-sdk/*": ["../../../codeg/packages/plugin-sdk/src/*"]
+    },
+    "strict": true,
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "target": "ES2023",
+    "moduleResolution": "Bundler",
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}

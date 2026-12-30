@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "verify": "node verify.mjs",
     "build": "node build.mjs",
     "test": "vitest run --environment jsdom",
     "typecheck": "tsc --noEmit"

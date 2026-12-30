@@ -1,0 +1,25 @@
+{
+  "apiVersion": 1,
+  "id": "heph.forge",
+  "name": "Forge",
+  "nameZh": "代码托管",
+  "description": "Manage Git accounts, review changes and sync Overleaf projects.",
+  "descriptionZh": "管理 Git 账号、审阅变更并同步 Overleaf 项目。",
+  "version": "1.0.0",
+  "kind": "hybrid",
+  "author": "Heph",
+  "license": "MIT",
+  "host": "dist/host.js",
+  "client": "dist/client.js",
+  "styles": [
+    "dist/client.css"
+  ],
+  "permissions": [
+    "rpc",
+    "agentTools",
+    "gitCredentials",
+    "storage",
+    "http",
+    "ui"
+  ]
+}

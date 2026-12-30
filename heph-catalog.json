@@ -1,21 +1,36 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T00:00:00Z",
+  "updatedAt": "2026-12-30T00:00:00Z",
   "plugins": [
     {
-      "id": "heph.github",
-      "name": "GitHub",
-      "nameZh": "GitHub",
-      "description": "Inspect pull requests, CI checks, failed job logs, and issues, and send them straight to your agent.",
-      "descriptionZh": "查看当前仓库的 PR、CI 检查、失败日志与 Issue，并一键回传给 Agent 修复。",
+      "id": "heph.forge",
+      "name": "Forge",
+      "nameZh": "代码托管",
+      "description": "Manage Git accounts, review changes and sync Overleaf projects.",
+      "descriptionZh": "管理 Git 账号、审阅变更并同步 Overleaf 项目。",
       "version": "1.0.0",
       "kind": "hybrid",
       "author": "Heph",
       "license": "MIT",
       "repo": "https://github.com/heph-ie/heph-plugins",
       "ref": "main",
-      "path": "plugins/github",
-      "tags": ["github", "ci", "issues"]
+      "path": "plugins/forge",
+      "tags": ["git", "overleaf", "ci"]
+    },
+    {
+      "id": "heph.latex",
+      "name": "LaTeX & TinyTeX",
+      "nameZh": "LaTeX 与 TinyTeX",
+      "description": "Detect TeX, install TinyTeX and build workspace PDFs.",
+      "descriptionZh": "检测 TeX、安装 TinyTeX 并编译工作区 PDF。",
+      "version": "1.0.0",
+      "kind": "hybrid",
+      "author": "Heph",
+      "license": "MIT",
+      "repo": "https://github.com/heph-ie/heph-plugins",
+      "ref": "main",
+      "path": "plugins/latex",
+      "tags": ["latex", "pdf"]
     },
     {
       "id": "heph.github-vscode-theme",
