@@ -158,3 +158,22 @@ it("does not replace an existing installation or follow a symlink", async () => 
   expect(get).not.toHaveBeenCalled();
   expect(runner).not.toHaveBeenCalled();
 });
+it("reserves a cancellable build before resolving root", async () => {
+  const methods: Record<string, RpcMethodSpec> = {};
+  const dispatch = vi.fn(() => new Promise(() => {}));
+  apply({
+    rpc: { register: (m: RpcMethodSpec) => (methods[m.method] = m), dispatch },
+  } as unknown as HephHostContext);
+  const build = methods["latex.buildPdf"].handler,
+    cancel = methods["latex.cancelBuild"].handler;
+  const p = { workspaceId: "w", jobId: "one" };
+  const pending = build(p);
+  await expect(build({ ...p, jobId: "two" })).rejects.toThrow(
+    "BUILD_UNAVAILABLE",
+  );
+  expect(() => cancel({ workspaceId: "w" })).toThrow();
+  expect(() => cancel({ ...p, jobId: "two" })).toThrow();
+  cancel(p);
+  await expect(pending).rejects.toThrow("CANCELLED");
+  expect(dispatch).toHaveBeenCalledOnce();
+});

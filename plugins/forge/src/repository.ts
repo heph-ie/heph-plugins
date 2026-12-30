@@ -1,3 +1,4 @@
+import { abortable } from "../../../tools/abortable";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { isAbsolute } from "node:path";
@@ -10,19 +11,40 @@ export type Scope = {
   worktreePath?: string;
   remoteName?: string;
 };
-export async function repository(ctx: HephHostContext, state: State, p: Scope) {
-  const { rootPath } = (await ctx.rpc.dispatch("workspace.resolveRoot", {
-    workspaceId: p.workspaceId,
-    threadId: p.threadId,
-  })) as { rootPath: string };
+export function statusRecords(status: string) {
+  const fields = status.split("\0");
+  const records: string[] = [];
+  for (let i = 0; i < fields.length; i++) {
+    const line = fields[i];
+    records.push(line);
+    // Porcelain v2 type 2 (rename/copy) has an extra original pathname.
+    if (line.startsWith("2 ")) i++;
+  }
+  return records;
+}
+export async function repository(
+  ctx: HephHostContext,
+  state: State,
+  p: Scope,
+  signal?: AbortSignal,
+) {
+  signal?.throwIfAborted();
+  const { rootPath } = (await abortable(
+    ctx.rpc.dispatch("workspace.resolveRoot", {
+      workspaceId: p.workspaceId,
+      threadId: p.threadId,
+    }),
+    signal,
+  )) as { rootPath: string };
   if (!isAbsolute(rootPath) || (p.worktreePath && p.worktreePath !== rootPath))
     throw Error("INVALID_ROOT");
   async function git(...args: string[]) {
+    signal?.throwIfAborted();
     return (
       await promisify(execFile)(
         "git",
         ["--no-optional-locks", "-c", "core.fsmonitor=false", ...args],
-        { cwd: rootPath, maxBuffer: 4_000_000, timeout: 10000 },
+        { cwd: rootPath, signal, maxBuffer: 4_000_000, timeout: 10000 },
       )
     ).stdout.replace(/\n$/, "");
   }
@@ -35,7 +57,7 @@ export async function repository(ctx: HephHostContext, state: State, p: Scope) {
     "--untracked-files=all",
     "-z",
   );
-  const lines = status.split("\0");
+  const lines = statusRecords(status);
   const field = (key: string) =>
     lines
       .find((l) => l.startsWith("# branch." + key + " "))
@@ -121,6 +143,7 @@ export async function repository(ctx: HephHostContext, state: State, p: Scope) {
       : [];
   return {
     target,
+    key: JSON.stringify(target),
     remoteName,
     remotes,
     upstream,

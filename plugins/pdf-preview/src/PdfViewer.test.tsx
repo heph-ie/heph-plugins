@@ -360,3 +360,19 @@ it("keeps search errors visible after attachment failure", async () => {
   await screen.findByText("Could not attach to this chat")
   screen.getByText("Search failed")
 })
+it.each(["edit", "close", "escape"])(
+  "clears a failed search on %s",
+  async (mode) => {
+    await show()
+    mock.read.mockRejectedValueOnce(Error())
+    click("Find in PDF")
+    const input = screen.getByRole("searchbox")
+    fireEvent.change(input, { target: { value: "query" } })
+    fireEvent.keyDown(input, { key: "Enter" })
+    await screen.findByText("Search failed")
+    if (mode === "close") click("Close")
+    else if (mode === "escape") fireEvent.keyDown(input, { key: "Escape" })
+    else fireEvent.change(input, { target: { value: "other" } })
+    expect(screen.queryByText("Search failed")).toBeNull()
+  },
+)

@@ -1,3 +1,19 @@
+// ../../tools/abortable.ts
+async function abortable(operation, signal) {
+  if (!signal) return operation;
+  let abort;
+  const cancelled = new Promise((_, reject) => {
+    abort = () => reject(signal.reason);
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort, { once: true });
+  });
+  try {
+    return await Promise.race([cancelled, operation]);
+  } finally {
+    signal.removeEventListener("abort", abort);
+  }
+}
+
 // src/host.ts
 import { isAbsolute as isAbsolute2 } from "node:path";
 
@@ -313,30 +329,42 @@ function apply(ctx) {
   });
   rpc(
     "cancelBuild",
-    ({ workspaceId }) => builds.get(workspaceId)?.abort()
+    ({ workspaceId, jobId }) => {
+      const job = builds.get(workspaceId);
+      if (!jobId || !job || job.jobId !== jobId)
+        throw Error("BUILD_UNAVAILABLE");
+      job.controller.abort();
+      return { jobId };
+    }
   );
   rpc(
     "buildPdf",
     async ({
       workspaceId,
       threadId,
-      file
+      file,
+      jobId
     }) => {
-      const { rootPath } = await ctx.rpc.dispatch("workspace.resolveRoot", {
-        workspaceId,
-        threadId
-      });
-      if (!isAbsolute2(rootPath) || builds.has(workspaceId))
+      if (typeof jobId !== "string" || !jobId.trim() || builds.has(workspaceId))
         throw Error("BUILD_UNAVAILABLE");
-      const job = new AbortController();
-      builds.set(workspaceId, job);
+      const controller = new AbortController();
+      builds.set(workspaceId, { jobId, controller });
+      const signal = AbortSignal.any([
+        controller.signal,
+        AbortSignal.timeout(12e4)
+      ]);
       try {
-        return await build(
-          rootPath,
-          file,
-          tools(),
-          AbortSignal.any([job.signal, AbortSignal.timeout(12e4)])
+        const { rootPath } = await abortable(
+          ctx.rpc.dispatch("workspace.resolveRoot", { workspaceId, threadId }),
+          signal
         );
+        signal.throwIfAborted();
+        if (!isAbsolute2(rootPath)) throw Error("BUILD_UNAVAILABLE");
+        return await build(rootPath, file, tools(), signal);
+      } catch (e) {
+        if (signal.aborted)
+          throw Error(controller.signal.aborted ? "CANCELLED" : "TIMEOUT");
+        throw e;
       } finally {
         builds.delete(workspaceId);
       }
@@ -344,7 +372,7 @@ function apply(ctx) {
   );
   return () => {
     installer?.abort();
-    for (const job of builds.values()) job.abort();
+    for (const job of builds.values()) job.controller.abort();
   };
 }
 export {

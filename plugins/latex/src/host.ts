@@ -1,3 +1,4 @@
+import { abortable } from "../../../tools/abortable";
 import type { HephHostContext } from "@heph/plugin-sdk/host";
 import { isAbsolute } from "node:path";
 import {
@@ -10,7 +11,10 @@ import {
 } from "./tools";
 export default function apply(ctx: HephHostContext) {
   let installer: AbortController | undefined;
-  const builds = new Map<string, AbortController>();
+  const builds = new Map<
+    string,
+    { jobId: string; controller: AbortController }
+  >();
   let phase = "idle",
     log = "";
   const status = () => ({ phase, log });
@@ -60,8 +64,15 @@ export default function apply(ctx: HephHostContext) {
       });
     return status();
   });
-  rpc("cancelBuild", ({ workspaceId }: { workspaceId: string }) =>
-    builds.get(workspaceId)?.abort(),
+  rpc(
+    "cancelBuild",
+    ({ workspaceId, jobId }: { workspaceId: string; jobId: string }) => {
+      const job = builds.get(workspaceId);
+      if (!jobId || !job || job.jobId !== jobId)
+        throw Error("BUILD_UNAVAILABLE");
+      job.controller.abort();
+      return { jobId };
+    },
   );
   rpc(
     "buildPdf",
@@ -69,26 +80,33 @@ export default function apply(ctx: HephHostContext) {
       workspaceId,
       threadId,
       file,
+      jobId,
     }: {
       workspaceId: string;
       threadId?: string;
       file?: string;
+      jobId: string;
     }) => {
-      const { rootPath } = (await ctx.rpc.dispatch("workspace.resolveRoot", {
-        workspaceId,
-        threadId,
-      })) as { rootPath: string };
-      if (!isAbsolute(rootPath) || builds.has(workspaceId))
+      if (typeof jobId !== "string" || !jobId.trim() || builds.has(workspaceId))
         throw Error("BUILD_UNAVAILABLE");
-      const job = new AbortController();
-      builds.set(workspaceId, job);
+      const controller = new AbortController();
+      builds.set(workspaceId, { jobId, controller });
+      const signal = AbortSignal.any([
+        controller.signal,
+        AbortSignal.timeout(120000),
+      ]);
       try {
-        return await build(
-          rootPath,
-          file,
-          tools(),
-          AbortSignal.any([job.signal, AbortSignal.timeout(120000)]),
-        );
+        const { rootPath } = (await abortable(
+          ctx.rpc.dispatch("workspace.resolveRoot", { workspaceId, threadId }),
+          signal,
+        )) as { rootPath: string };
+        signal.throwIfAborted();
+        if (!isAbsolute(rootPath)) throw Error("BUILD_UNAVAILABLE");
+        return await build(rootPath, file, tools(), signal);
+      } catch (e) {
+        if (signal.aborted)
+          throw Error(controller.signal.aborted ? "CANCELLED" : "TIMEOUT");
+        throw e;
       } finally {
         builds.delete(workspaceId);
       }
@@ -96,6 +114,6 @@ export default function apply(ctx: HephHostContext) {
   );
   return () => {
     installer?.abort();
-    for (const job of builds.values()) job.abort();
+    for (const job of builds.values()) job.controller.abort();
   };
 }

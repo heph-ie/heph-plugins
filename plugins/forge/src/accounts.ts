@@ -2,6 +2,7 @@ import type {
   GitCredentialProvider,
   HephHostContext,
 } from "@heph/plugin-sdk/host";
+import { randomUUID } from "node:crypto";
 import { accountKey, type SecretStore } from "./secrets";
 import {
   platforms,
@@ -82,7 +83,7 @@ export function credentials(
           q.accountId,
         );
         if (!a) return { kind: "none" };
-        const secret = await store.get(a.id);
+        const secret = await store.get(a.secretId ?? a.id);
         if (!secret) throw Error();
         return {
           kind: "matched",
@@ -112,6 +113,74 @@ export function enrollment(
   state: State,
   store: SecretStore,
 ) {
+  // Each reservation is single use. Replacement credentials live under a
+  // fresh key until the metadata and default can be switched together.
+  const pending = new Map<string, Account>();
+  const tails = new Map<string, Promise<unknown>>();
+  function serial<T>(id: string, work: () => Promise<T>) {
+    const next = (tails.get(id) ?? Promise.resolve())
+      .catch(() => {})
+      .then(work);
+    tails.set(id, next);
+    return next.finally(() => {
+      if (tails.get(id) === next) tails.delete(id);
+    });
+  }
+  function commit(next: State) {
+    ctx.storage.writeJson("accounts", next);
+    Object.assign(state, next);
+  }
+  function activate(a: Account) {
+    const accounts = state.accounts
+      .filter((x) => x.id !== a.id)
+      .map((x) =>
+        a.isDefault && x.host === a.host ? { ...x, isDefault: false } : x,
+      );
+    commit({ ...state, accounts: [...accounts, a] });
+  }
+  function invalidate(id: string) {
+    for (const [ticket, a] of pending) if (a.id === id) pending.delete(ticket);
+  }
+  function save(p: Account & { replaceSecret?: boolean }) {
+    const id = p.id || randomUUID();
+    return serial(id, async () => {
+      const old = state.accounts.find((x) => x.id === id);
+      if (p.id && !old) throw Error("ACCOUNT_MISSING");
+      const a = account({ ...p, id });
+      if (old && (old.provider !== a.provider || old.serverUrl !== a.serverUrl))
+        throw Error("INVALID_ACCOUNT");
+      invalidate(id);
+      if (old && !p.replaceSecret) {
+        if (a.isDefault && !(await store.has(old.secretId ?? id)))
+          throw Error("SECRET_UNAVAILABLE");
+        activate({ ...a, secretId: old.secretId });
+        return { id };
+      }
+      const ticket = old ? randomUUID() : id;
+      pending.set(ticket, a);
+      setTimeout(() => pending.delete(ticket), 300000).unref();
+      return { id, ticket };
+    });
+  }
+  function remove({ id }: { id: string }) {
+    return serial(id, async () => {
+      invalidate(id);
+      const old = state.accounts.find((x) => x.id === id);
+      if (!old) throw Error("ACCOUNT_MISSING");
+      const key = old.secretId ?? id;
+      const previous = await store.get(key);
+      if (previous) await store.delete(key);
+      try {
+        commit({
+          accounts: state.accounts.filter((x) => x.id !== id),
+          bindings: state.bindings.filter((b) => b.accountId !== id),
+        });
+      } catch (e) {
+        if (previous) await store.set(key, previous);
+        throw e;
+      }
+    });
+  }
   ctx.http.register({
     method: "POST",
     path: "/plugins/heph.forge/accounts/",
@@ -124,7 +193,7 @@ export function enrollment(
         if (
           req.method !== "POST" ||
           !id ||
-          !state.accounts.some((a) => a.id === id) ||
+          !pending.has(id) ||
           req.headers["content-type"] !== "application/octet-stream"
         )
           return { status: 400 };
@@ -136,12 +205,25 @@ export function enrollment(
         }
         const value = Buffer.concat(data).toString();
         if (!value || /[\0\r\n]/.test(value)) return { status: 400 };
-        if (!state.accounts.some((a) => a.id === id)) return { status: 404 };
-        await store.set(id, value);
-        return { status: 204 };
+        const draft = pending.get(id);
+        if (!draft) return { status: 404 };
+        return await serial(draft.id, async () => {
+          if (!pending.delete(id)) return { status: 409 };
+          const old = state.accounts.find((x) => x.id === draft.id);
+          try {
+            await store.set(id, value);
+            activate({ ...draft, secretId: id });
+          } catch (e) {
+            await store.delete(id).catch(() => {});
+            throw e;
+          }
+          if (old) await store.delete(old.secretId ?? old.id).catch(() => {});
+          return { status: 204 };
+        });
       } catch {
         return { status: 503 };
       }
     },
   });
+  return { save, remove };
 }

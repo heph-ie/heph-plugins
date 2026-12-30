@@ -15,6 +15,8 @@ import { nativeStore, secretStore, fileStore } from "./secrets";
 import { credentials, overleaf, type Account, type State } from "./accounts";
 import { adapter, redact, type Target } from "./adapters";
 import apply from "./host";
+import { enrollment } from "./accounts";
+import { statusRecords } from "./repository";
 import type {
   HephHostContext,
   GitCredentialProvider,
@@ -293,7 +295,7 @@ it("enrolls only via POST and invalidates a prepared approval on HEAD change", a
   };
   await expect(
     methods["forge.save"]({ ...a, id, serverUrl: "https://other.test" }),
-  ).rejects.toThrow("INVALID_ACCOUNT");
+  ).rejects.toThrow("ACCOUNT_MISSING");
   expect(
     (
       await route({
@@ -329,15 +331,52 @@ it("enrolls only via POST and invalidates a prepared approval on HEAD change", a
     target: { branch: "topic" },
   });
   const tool = tools.forge_create_change_request;
+  expect(tool.routing?.intent).toBe("forge");
+  const comment = tools.forge_comment;
+  const body = "x".repeat(11995) + " tail";
+  const input = { number: 1, issue: true, body };
+  expect(() => comment.parseInput!({ ...input, extra: 1 })).toThrow(
+    "INVALID_INPUT",
+  );
+  expect(() => comment.parseInput!({ ...input, body: " \t" })).toThrow(
+    "INVALID_INPUT",
+  );
+  for (const text of [
+    "password=oops",
+    "Bearer xyz",
+    "private-fixture",
+    "ghp_abcd",
+  ]) {
+    await expect(
+      comment.prepare!({ ...input, body: text }, caller),
+    ).rejects.toThrow("SENSITIVE_DRAFT");
+  }
+  const post = await comment.prepare!(input, caller);
+  if (!post.execute) throw Error(post.code);
+  expect(post.confirm?.detail?.endsWith("\n\nComment\n" + body)).toBe(true);
+  expect(Object.isFrozen(post.confirm)).toBe(true);
+  input.body = "different";
+  const request = vi.fn(async (_url: string, init: RequestInit) =>
+    Response.json({ body: JSON.parse(String(init.body)).body }),
+  );
+  vi.stubGlobal("fetch", request);
+  await post.execute();
+  expect(JSON.parse(String(request.mock.calls[0][1].body))).toEqual({ body });
+  git("remote", "set-url", "origin", "https://git.overleaf.com/project");
+  await expect(
+    tool.prepare!({ title: "title", body: "text", base: "main" }, caller),
+  ).rejects.toThrow("UNSUPPORTED_CAPABILITY");
+  git("remote", "set-url", "origin", target.url);
   const approval = await tool.prepare!(
     { base: "stable", title: "review", body: "description" },
     caller,
   );
+  if (!approval.execute) throw Error(approval.code);
   expect(approval.confirm?.detail).toContain(
     git("rev-parse", "HEAD").toString().trim(),
   );
   commit();
-  expect(await approval.execute()).toEqual({
+  await expect(approval.execute()).resolves.toEqual({
     ok: false,
     code: "TARGET_CHANGED",
   });
@@ -406,4 +445,153 @@ it("blocks stale remote heads and never follows an API redirect with credentials
     expect.any(String),
     expect.objectContaining({ redirect: "manual" }),
   );
+});
+it.each(["R", "C"])(
+  "consumes the extra %s path even when it resembles a conflict",
+  (kind) => {
+    const record =
+      "2 " +
+      kind +
+      ". N... 100644 100644 100644 abc def " +
+      kind +
+      "100 new.tex";
+    expect(statusRecords(record + "\0u fake.tex\0? next.tex")).toEqual([
+      record,
+      "? next.tex",
+    ]);
+  },
+);
+it("aborting during branch preflight prevents the POST", async () => {
+  const controller = new AbortController();
+  const request = vi.fn(async () => {
+    controller.abort();
+    return Response.json({ commit: { sha: target.sha } });
+  });
+  const api = await adapter(
+    target,
+    "fixture-token",
+    request,
+    undefined,
+    controller.signal,
+  );
+  await expect(
+    api.create({ title: "review", base: "main", body: "text" }),
+  ).rejects.toMatchObject({ name: "AbortError" });
+  expect(request).toHaveBeenCalledOnce();
+});
+it.each([true, false])(
+  "isolates a partially written secret from the active default (replacement %s)",
+  async (replacement) => {
+    const state: State = {
+      accounts: [{ ...a, isDefault: true }],
+      bindings: [],
+    };
+    const store = fileStore(temp());
+    await store.set(a.id, "working");
+    const set = store.set;
+    store.set = async (id, value) => {
+      await set(id, value);
+      throw Error("failed verification");
+    };
+    let route!: (r: HttpRequest) => Promise<HttpRouteResponse>;
+    const service = enrollment(
+      {
+        http: {
+          register: (r: { handler: typeof route }) => (route = r.handler),
+        },
+        storage: { writeJson: vi.fn() },
+      } as unknown as HephHostContext,
+      state,
+      store,
+    );
+    const { ticket } = await service.save({
+      ...a,
+      label: "new",
+      id: replacement ? a.id : "",
+      replaceSecret: true,
+      isDefault: true,
+    });
+    expect(state.accounts).toEqual([{ ...a, isDefault: true }]);
+    const result = await route({
+      method: "POST",
+      url: "/plugins/heph.forge/accounts/" + ticket + "/secret",
+      headers: { "content-type": "application/octet-stream" },
+      async *[Symbol.asyncIterator]() {
+        yield Buffer.from("new");
+      },
+    });
+    expect(result.status).toBe(503);
+    expect(state.accounts).toEqual([{ ...a, isDefault: true }]);
+    expect(await store.get(a.id)).toBe("working");
+    expect(await store.has(ticket!)).toBe(false);
+  },
+);
+it("stops during async workspace resolution", async () => {
+  const { repository } = await import("./repository");
+  const controller = new AbortController();
+  const pending = repository(
+    {
+      rpc: { dispatch: () => new Promise(() => {}) },
+    } as unknown as HephHostContext,
+    { accounts: [], bindings: [] },
+    { workspaceId: "w" },
+    controller.signal,
+  );
+  controller.abort();
+  await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+});
+it("flags an interrupted POST for reconciliation", async () => {
+  const controller = new AbortController();
+  const api = await adapter(
+    target,
+    "fixture-token",
+    async () => {
+      controller.abort();
+      throw controller.signal.reason;
+    },
+    undefined,
+    controller.signal,
+  );
+  await expect(api.comment({ number: 1, body: "comment" })).rejects.toThrow(
+    "WRITE_OUTCOME_UNKNOWN",
+  );
+});
+it("serializes deletion behind a pending replacement and removes both keys", async () => {
+  const state: State = { accounts: [a], bindings: [] };
+  const store = fileStore(temp());
+  await store.set(a.id, "old");
+  let route!: (r: HttpRequest) => Promise<HttpRouteResponse>;
+  const service = enrollment(
+    {
+      http: { register: (r: { handler: typeof route }) => (route = r.handler) },
+      storage: { writeJson: vi.fn() },
+    } as unknown as HephHostContext,
+    state,
+    store,
+  );
+  const { ticket } = await service.save({ ...a, replaceSecret: true });
+  let release!: () => void;
+  const blocked = new Promise<void>((resolve) => (release = resolve));
+  const set = store.set;
+  store.set = vi.fn(async (id, value) => {
+    await blocked;
+    await set(id, value);
+  });
+  const post = route({
+    method: "POST",
+    url: "/plugins/heph.forge/accounts/" + ticket + "/secret",
+    headers: { "content-type": "application/octet-stream" },
+    async *[Symbol.asyncIterator]() {
+      yield Buffer.from("replacement");
+    },
+  });
+  await vi.waitFor(() => expect(store.set).toHaveBeenCalledOnce());
+  const deletion = service.remove({ id: a.id });
+  expect(await store.get(a.id)).toBe("old");
+  release();
+  expect((await post).status).toBe(204);
+  await deletion;
+  expect(state.accounts).toHaveLength(0);
+  expect(await store.has(a.id)).toBe(false);
+  expect(await store.has(ticket!)).toBe(false);
 });

@@ -34,6 +34,7 @@ export type Target = {
 };
 export interface Adapter {
   capabilities: { reviews: boolean; issues: boolean; checks: boolean };
+  validate(p: Input): void;
   test(): Promise<boolean>;
   list(issue: boolean): Promise<Item[]>;
   detail(n: number, issue: boolean): Promise<Item>;
@@ -45,6 +46,9 @@ export const unsupported = () => {
   throw Error("UNSUPPORTED_CAPABILITY");
 };
 export function redact(s: string, token = "") {
+  return mask(s, token).slice(0, 12000);
+}
+function mask(s: string, token = "") {
   return (token ? s.replaceAll(token, "[redacted]") : s)
     .replace(
       /-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?(?:-----END [^-]*PRIVATE KEY-----|$)/g,
@@ -53,8 +57,7 @@ export function redact(s: string, token = "") {
     .replace(
       /(?:authorization|password|passwd|secret|token|api[_-]?key)\s*["']?\s*[:=]\s*[^\n]+|(?:basic|bearer)\s+\S+|(?:gh[pousr]_|github_pat_|glpat-|sk-|AKIA)[\w-]+|https?:\/\/[^/\s]+@/gi,
       "[redacted]",
-    )
-    .slice(0, 12000);
+    );
 }
 
 // Isolated Git config and a private, short-lived credential helper. No
@@ -116,7 +119,9 @@ export async function adapter(
   secret?: string,
   request = fetch,
   cli = run,
+  signal?: AbortSignal,
 ): Promise<Adapter> {
+  signal?.throwIfAborted();
   const { provider, serverUrl, repo, branch, sha } = t;
   const lab = provider === "gitlab",
     tea = provider === "gitea",
@@ -124,6 +129,7 @@ export async function adapter(
   if (!gh && !lab && !tea)
     return {
       capabilities: { reviews: false, issues: false, checks: false },
+      validate: unsupported,
       test: async () => {
         if (!secret || !t.account) throw Error("SECRET_UNAVAILABLE");
         return probe(t.url, t.account.username, secret);
@@ -136,9 +142,13 @@ export async function adapter(
     };
   if (t.account && !secret) throw Error("SECRET_UNAVAILABLE");
   if (!secret && gh)
-    secret = await cli("gh", ["auth", "token", "--hostname", t.host]).catch(
-      () => undefined,
-    );
+    secret = await cli(
+      "gh",
+      ["auth", "token", "--hostname", t.host],
+      "",
+      signal,
+    ).catch(() => undefined);
+  signal?.throwIfAborted();
   if (!secret) throw Error("SECRET_UNAVAILABLE");
   const token = secret;
   const api = lab
@@ -154,30 +164,50 @@ export async function adapter(
   const root = lab
     ? "/projects/" + enc(repo)
     : "/repos/" + repo.split("/").map(enc).join("/");
+  function validate({ base, title, body }: Input) {
+    for (const text of [base, title, body]) {
+      if (
+        text !== undefined &&
+        (typeof text !== "string" || mask(text, token) !== text)
+      )
+        throw Error("SENSITIVE_DRAFT");
+    }
+  }
+  function deadline(ms: number) {
+    const timeout = AbortSignal.timeout(ms);
+    return signal ? AbortSignal.any([signal, timeout]) : timeout;
+  }
   async function call(
     path: string,
     body?: Row,
     log = false,
     global = false,
   ): Promise<Row> {
+    const active = deadline(20000);
+    active.throwIfAborted();
+    function interrupted(error: unknown): never {
+      if (body && active.aborted) throw Error("WRITE_OUTCOME_UNKNOWN");
+      throw error;
+    }
     const res = await request(api + (global ? "" : root) + path, {
       method: body ? "POST" : "GET",
       redirect: "manual",
-      signal: AbortSignal.timeout(20000),
+      signal: active,
       headers: {
         Authorization: (tea ? "token " : "Bearer ") + token,
         "Content-Type": "application/json",
       },
       body: body ? JSON.stringify(body) : undefined,
-    });
+    }).catch(interrupted);
     let response = res;
     if (log && gh && res.status === 302) {
       const url = httpsLog(res.headers.get("location"));
       response = await request(url, {
         redirect: "error",
-        signal: AbortSignal.timeout(15000),
+        signal: deadline(15000),
       });
     }
+    if (response.status === 401) throw Error("AUTH_INVALID");
     if (!response.ok) throw Error("FORGE_REQUEST_FAILED");
     if (log) {
       const reader = response.body?.getReader();
@@ -197,7 +227,7 @@ export async function adapter(
         }
       return { log: redact(text, token) };
     }
-    return (await response.json()) as Row;
+    return (await response.json().catch(interrupted)) as Row;
   }
   function item(r: Row): Item {
     const clean = (v: unknown) => redact(String(v ?? ""), token);
@@ -229,6 +259,7 @@ export async function adapter(
     }
   }
   return {
+    validate,
     capabilities: { reviews: true, issues: true, checks: !tea || !!statuses },
     async test() {
       return !!(await call("/user", undefined, false, true)).id;
@@ -300,6 +331,7 @@ export async function adapter(
       return result;
     },
     async create({ base, title, body }) {
+      validate({ base, title, body });
       if (!base || !title || !branch || !sha) throw Error("INVALID_BRANCH");
       const remote = await call(
         (lab ? "/repository/branches/" : "/branches/") + enc(branch),
@@ -322,6 +354,7 @@ export async function adapter(
       );
     },
     async comment({ issue, number, body }) {
+      validate({ body });
       if (!number || !Number.isSafeInteger(number) || number < 1 || !body)
         throw Error("INVALID_COMMENT");
       return item(

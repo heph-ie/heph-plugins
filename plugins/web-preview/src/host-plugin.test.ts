@@ -19,6 +19,7 @@ const tab: BridgeTab = {
   tabId: "one",
   workspaceId: "w",
   shared: "actions",
+  revision: 1,
   url: origin + "/secret",
   origin,
   title: "Secret",
@@ -67,7 +68,7 @@ async function setup() {
     const request = async () =>
       JSON.parse(String((await once(ws, "message"))[0])) as BridgeRequest;
     const reply = (id: string, result: unknown) =>
-      ws.send(JSON.stringify({ type: "response", id, result }));
+      ws.send(JSON.stringify({ type: "response", requestId: id, result }));
     return { publish, request, reply, ws };
   }
   const abort = new AbortController();
@@ -135,10 +136,10 @@ it("scopes tabs and hides private metadata, enforcing read, write and same-origi
     tabId: "one",
     params: { url: origin + "/safe" },
   });
-  reply(req.id, { ok: true });
+  reply(req.requestId, { ok: true });
   expect(await nav).toEqual({ ok: true });
   const click = run("click", { tabId, ref: "1", generation: "old" });
-  reply((await request()).id, { ok: false, error: "browser_stale_ref" });
+  reply((await request()).requestId, { ok: false, error: "browser_stale_ref" });
   expect(await click).toMatchObject({ ok: false, code: "browser_stale_ref" });
 });
 
@@ -152,14 +153,14 @@ it("correlates concurrent requests within each window and discards revoked reads
   const first = await a.request();
   const logs = run("console_messages", { tabId: "second:one" });
   const second = await b.request();
-  b.reply(first.id, { url: tab.url, tree: "wrong" });
-  b.reply(second.id, { messages: [], nextSince: 12 });
+  b.reply(first.requestId, { url: tab.url, tree: "wrong" });
+  b.reply(second.requestId, { messages: [], nextSince: 12 });
   expect(await logs).toEqual({
     _untrustedData: true,
     messages: [],
     nextSince: 12,
   });
-  a.reply(first.id, {
+  a.reply(first.requestId, {
     url: tab.url,
     tree: "right",
     title: "",
@@ -180,7 +181,7 @@ it("attaches PNG bytes as a caller-scoped artifact without relaying base64", asy
   const pending = run("screenshot", { tabId });
   const pngBase64 =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
-  reply((await request()).id, { pngBase64, width: 1, height: 1 });
+  reply((await request()).requestId, { pngBase64, width: 1, height: 1 });
   const result = (await pending) as { uri: string };
   expect(result).toEqual({
     ok: true,
@@ -212,12 +213,23 @@ it.each(["abort", "timeout", "disconnect"])(
     if (mode === "timeout")
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const pending = run("snapshot", { tabId });
-    await request();
+    const command = await request();
+    expect(command).toMatchObject({
+      requestId: expect.any(String),
+      grantRevision: 1,
+      expiresAt: expect.any(Number),
+    });
+    const cancelled = mode === "disconnect" ? null : request();
     expect(getEventListeners(abort.signal, "abort")).toHaveLength(1);
     if (mode === "timeout") vi.advanceTimersByTime(15000);
     if (mode === "abort") abort.abort();
     if (mode === "disconnect") ws.close();
     expect(await pending).toMatchObject({ code: "browser_unavailable" });
+    if (cancelled)
+      expect(await cancelled).toEqual({
+        type: "cancel",
+        requestId: command.requestId,
+      });
     expect(getEventListeners(abort.signal, "abort")).toHaveLength(0);
     if (mode === "disconnect")
       expect(await run("list_tabs")).toMatchObject({
@@ -247,7 +259,7 @@ it("acknowledges the published revision and strips query and fragment from all a
     tabs: [{ url: origin + "/path" }],
   });
   const page = run("snapshot", { tabId });
-  reply((await request()).id, {
+  reply((await request()).requestId, {
     generation: "g",
     url,
     title: "",
@@ -256,7 +268,7 @@ it("acknowledges the published revision and strips query and fragment from all a
   });
   expect(await page).toMatchObject({ url: origin + "/path" });
   const logs = run("console_messages", { tabId });
-  reply((await request()).id, {
+  reply((await request()).requestId, {
     messages: [
       {
         seq: 1,
@@ -271,4 +283,10 @@ it("acknowledges the published revision and strips query and fragment from all a
   expect(await logs).toMatchObject({
     messages: [{ url: "https://cdn.test/file.js" }],
   });
+});
+it("rejects unsupported keyboard semantics before dispatch", async () => {
+  const { run } = await setup();
+  await expect(
+    run("press_key", { tabId, generation: "g", key: "Tab" }),
+  ).rejects.toThrow("browser_unsupported_key");
 });

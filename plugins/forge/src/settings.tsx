@@ -7,7 +7,7 @@ import {
   type Platform,
   type Binding,
 } from "./model";
-import { locale, type Context } from "./ui";
+import { locale, type Context } from "../../../tools/plugin-ui";
 import type { Scope } from "./repository";
 import {
   Button,
@@ -263,16 +263,16 @@ export function Settings({ ctx, scope }: { ctx: Context; scope: Scope }) {
                   }
                   onClick={() =>
                     act(async () => {
-                      const saved = await rpc.call<{ id: string }>(
-                        "forge.save",
-                        draft,
-                      );
-                      edit({ ...draft, id: saved.id });
+                      const saved = await rpc.call<{
+                        id: string;
+                        ticket: string;
+                      }>("forge.save", { ...draft, replaceSecret: !!password });
+
                       if (password) {
                         const response = await fetch(
                           ctx.resourceUrl(
                             "/plugins/heph.forge/accounts/" +
-                              saved.id +
+                              saved.ticket +
                               "/secret",
                           ),
                           {

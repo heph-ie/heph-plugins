@@ -119,9 +119,12 @@ function connect(ctx: Host, ws: NonNullable<Host["ws"]>) {
     connection.onclose = () => {
       if (connection === socket) reconnect();
     };
+    const pending = new Set<string>();
     connection.onmessage = async (event) => {
       let request:
-        BridgeRequest | { type: "published"; tabId: string; revision: number };
+        | BridgeRequest
+        | { type: "cancel"; requestId: string }
+        | { type: "published"; tabId: string; revision: number };
       try {
         request = JSON.parse(event.data);
       } catch {
@@ -132,17 +135,33 @@ function connect(ctx: Host, ws: NonNullable<Host["ws"]>) {
         tabs.get(request.tabId)?.published(request.revision);
         return;
       }
-      if (request?.type !== "request" || typeof request.id !== "string") return;
+      if (request?.type === "cancel") {
+        pending.delete(request.requestId);
+        return;
+      }
+      if (request?.type !== "request" || typeof request.requestId !== "string")
+        return;
+      const { requestId } = request;
+      pending.add(requestId);
+      // Let cancellation and tab disposal invalidate queued dispatch.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      if (
+        !pending.has(requestId) ||
+        connection !== socket ||
+        connection.readyState !== WebSocket.OPEN
+      )
+        return;
       const tab = tabs.get(request.tabId);
       const result = tab
         ? await tab.request(request).catch(browserFailure)
         : unavailable;
+      if (!pending.delete(requestId)) return;
       if (connection !== socket || connection.readyState !== WebSocket.OPEN)
         return;
       connection.send(
         JSON.stringify({
           type: "response",
-          id: request.id,
+          requestId,
           result,
         } satisfies BridgeResponse),
       );
@@ -254,6 +273,8 @@ export function registerTab(
       };
     },
     async request({
+      grantRevision,
+      expiresAt,
       workspaceId: target,
       origin: expectedOrigin,
       method,
@@ -261,6 +282,9 @@ export function registerTab(
     }) {
       if (
         current.kind === "none" ||
+        grantRevision !== current.revision ||
+        !Number.isSafeInteger(expiresAt) ||
+        Date.now() >= expiresAt ||
         target !== current.workspaceId ||
         workspace() !== target
       )

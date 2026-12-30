@@ -27,11 +27,17 @@ export function accountKey(id: string) {
     throw Error("INVALID_ACCOUNT");
   return id;
 }
-export function run(file: string, args: string[], stdin = "") {
+export function run(
+  file: string,
+  args: string[],
+  stdin = "",
+  signal?: AbortSignal,
+) {
   return new Promise<string>((resolve, reject) => {
     const child = spawn(file, args, {
       stdio: ["pipe", "pipe", "ignore"],
       timeout: 15000,
+      signal,
     });
     const fail = () => reject(Error("SECRET_UNAVAILABLE"));
     let out = "";

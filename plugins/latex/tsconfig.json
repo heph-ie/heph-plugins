@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "paths": {
+      "react-dom/*": ["./node_modules/@types/react-dom/*"],
       "react": ["./node_modules/@types/react/index.d.ts"],
       "react/*": ["./node_modules/@types/react/*"],
       "@heph/ui": ["../../../codeg/packages/ui/src/index.ts"],

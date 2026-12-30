@@ -756,19 +756,27 @@ async function bridgeFixture() {
         canGoForward: false,
       }),
     );
-  async function call(method: string, params = {}, workspaceId = "w") {
+  async function call(
+    method: string,
+    params = {},
+    workspaceId = "w",
+    grantRevision = state().revision,
+    expiresAt = Date.now() + 10000,
+  ) {
     await socket.onmessage({
       data: JSON.stringify({
         type: "request",
         tabId: state().tabId,
-        id: "req",
+        requestId: "req",
+        grantRevision,
+        expiresAt,
         workspaceId,
         method,
         params,
         origin: "https://example.org",
       }),
     });
-    expect(frames.at(-1)).toMatchObject({ type: "response", id: "req" });
+    expect(frames.at(-1)).toMatchObject({ type: "response", requestId: "req" });
     const response = frames.at(-1);
     if (response?.type !== "response") throw Error("Expected bridge response");
     return response.result;
@@ -944,4 +952,45 @@ it("keeps raw capture addresses inside the desktop client", async () => {
   expect(await call("consoleMessages")).toMatchObject({
     messages: [{ url: "https://example.org/page" }],
   });
+});
+it("rejects old grants and expired requests after same-origin regrant", async () => {
+  const { state, call, view, ack } = await bridgeFixture();
+  const share = () =>
+    fireEvent.click(screen.getByLabelText("Share with agents"));
+  share();
+  const old = state().revision;
+  ack();
+  fireEvent.click(screen.getByText("Shared"));
+  fireEvent.click(screen.getByText("Stop sharing"));
+  share();
+  expect(await call("snapshot", {}, "w", old)).toMatchObject({
+    code: "browser_grant_required",
+  });
+  expect(
+    await call("snapshot", {}, "w", state().revision, Date.now() - 1),
+  ).toMatchObject({ code: "browser_grant_required" });
+  expect(view.snapshot).not.toHaveBeenCalled();
+});
+it("cancels a queued request by requestId before desktop dispatch", async () => {
+  const { state, socket, view } = await bridgeFixture();
+  fireEvent.click(screen.getByLabelText("Share with agents"));
+  const requestId = "cancel-me";
+  const pending = socket.onmessage({
+    data: JSON.stringify({
+      type: "request",
+      requestId,
+      tabId: state().tabId,
+      grantRevision: state().revision,
+      workspaceId: "w",
+      origin: state().origin,
+      method: "snapshot",
+      params: {},
+      expiresAt: Date.now() + 5000,
+    }),
+  });
+  await socket.onmessage({
+    data: JSON.stringify({ type: "cancel", requestId }),
+  });
+  await pending;
+  expect(view.snapshot).not.toHaveBeenCalled();
 });

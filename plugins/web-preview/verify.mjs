@@ -22,7 +22,9 @@ const dispose = (await import("./" + m.host)).default({
   ui: { register: (k) => slots.push(k) },
 });
 assert.deepEqual(slots.sort(), ["command", "filePreviewer", "inspectorTab"]);
-assert(tools.length);
+import { verifyTools } from "../../tools/verify-plugin.mjs";
+assert.equal(tools.length, 8);
+verifyTools(tools);
 dispose();
 console.log(
   "Web Preview verified catalog, bundles,",

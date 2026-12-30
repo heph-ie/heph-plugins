@@ -22,7 +22,12 @@ import { encodeWorkspaceFileUri } from "@heph/plugin-sdk/client";
 import type { Snapshot, Scope } from "./repository";
 import type { Item, Adapter } from "./adapters";
 import { Settings, CloneButton } from "./settings";
-import { locale, type Context, mount, useTarget } from "./ui";
+import {
+  locale,
+  type Context,
+  mount,
+  useTarget,
+} from "../../../tools/plugin-ui";
 import "./style.css";
 type Overview = {
   capabilities: Adapter["capabilities"];
@@ -31,19 +36,71 @@ type Overview = {
   key: string;
   authMethod: string;
 };
+type Tab = "changes" | "issues" | "checks";
+type ForgeView =
+  | { kind: Tab }
+  | { kind: "detail"; tab: Tab; item: Item; comment: string }
+  | { kind: "create"; tab: Tab; base: string; title: string; body: string };
+type ForgeMutation =
+  | { kind: "idle" }
+  | { kind: "syncing"; operation: string }
+  | { kind: "creating" }
+  | { kind: "commenting"; number: number };
+const recovery = {
+  AUTH_INVALID: ["Reconnect your account.", "请重新连接账号。"],
+  ACCOUNT_AMBIGUOUS: ["Select an account.", "请选择账号。"],
+  NON_FAST_FORWARD: [
+    "Fetch and review the diverging branches.",
+    "请抓取并检查分叉的分支。",
+  ],
+  STALE_REVIEW: [
+    "Refresh and review the current branch.",
+    "请刷新并检查当前分支。",
+  ],
+  TIMEOUT: [
+    "Check connectivity and verify remote state before retrying.",
+    "请检查网络及远端状态后重试。",
+  ],
+  WRITE_OUTCOME_UNKNOWN: [
+    "Check the remote before retrying. The write may have succeeded.",
+    "写入可能已成功，请检查远端后再重试。",
+  ],
+  CANCELLED: ["Operation cancelled.", "操作已取消。"],
+  UNKNOWN_REMOTE: ["Configure a remote.", "请配置远端。"],
+  SECRET_UNAVAILABLE: ["Reconnect your account.", "请重新连接账号。"],
+  PUSH_HEAD_FIRST: ["Push the current commit first.", "请先推送当前提交。"],
+  SENSITIVE_DRAFT: [
+    "Remove credentials from the draft.",
+    "请从草稿中删除凭据。",
+  ],
+} as const;
+export function recoveryMessage(e: unknown, t: ReturnType<typeof locale>) {
+  const raw = String((e as { code?: unknown })?.code ?? e);
+  const code = raw.includes("TARGET_CHANGED")
+    ? "STALE_REVIEW"
+    : raw.includes("INVALID_REMOTE")
+      ? "UNKNOWN_REMOTE"
+      : Object.keys(recovery).find((k) => raw.includes(k));
+  if (!code) return t("Forge request failed.", "代码托管请求失败。");
+  const [en, zh] = recovery[code as keyof typeof recovery];
+  return code + " · " + t(en, zh);
+}
 export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
   const t = locale(ctx);
   const [sync, set] = useState<Snapshot>(),
     [data, update] = useState<Overview>(),
-    [tab, view] = useState("changes"),
+    [view, navigate] = useState<ForgeView>({ kind: "changes" }),
     [checks, jobs] = useState<Item[]>([]),
-    [detail, inspect] = useState<Item>(),
-    [create, open] = useState(false),
-    [base, target] = useState(""),
-    [title, name] = useState(""),
-    [body, write] = useState(""),
-    [busy, wait] = useState(false),
+    [mutation, mutate] = useState<ForgeMutation>({ kind: "idle" }),
+    [loading, load] = useState(false),
     [message, show] = useState("");
+  const busy = loading || mutation.kind !== "idle";
+  const tab = "tab" in view ? view.tab : view.kind;
+  const detail = view.kind === "detail" ? view.item : undefined;
+  const create = view.kind === "create";
+  const { base, title } = create ? view : { base: "", title: "" };
+  const body = create ? view.body : view.kind === "detail" ? view.comment : "";
+  const pending = useRef(false);
   const revision = useRef(0);
   const { workspaceId, threadId } = scope;
   const call = <T,>(op: string, p = {}) =>
@@ -51,34 +108,35 @@ export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
   const refresh = async () => {
     set(undefined);
     update(undefined);
-    inspect(undefined);
-    view("changes");
-    open(false);
-    write("");
+    navigate({ kind: "changes" });
+    jobs([]);
     if (!workspaceId) return;
-    const s = await call<Snapshot>("sync");
+    const s = await ctx.rpc.call<Snapshot>("forge.sync", scope);
     set(s);
-    if (s.error) show(s.error);
+    if (s.error) show(recoveryMessage(s.error, t));
     else if (["github", "gitlab", "gitea"].includes(s.target.provider))
-      update(await call<Overview>("overview"));
+      update(
+        await ctx.rpc.call<Overview>("forge.overview", {
+          ...scope,
+          key: s.key,
+        }),
+      );
   };
-  const act = (fn: () => Promise<unknown>) => {
-    wait(true);
+  const act = async (fn: () => Promise<unknown>, action?: ForgeMutation) => {
+    if (pending.current) return;
+    pending.current = true;
+    if (action) mutate(action);
+    else load(true);
     show("");
-    fn()
-      .catch((e) =>
-        show(
-          t(
-            "Check the account, remote and pushed branch.",
-            "请检查账号、远端与已推送分支。",
-          ) +
-            " " +
-            (String(e).match(
-              /ACCOUNT_AMBIGUOUS|PUSH_HEAD_FIRST|SECRET_UNAVAILABLE|TARGET_CHANGED/,
-            )?.[0] ?? ""),
-        ),
-      )
-      .finally(() => wait(false));
+    try {
+      await fn();
+    } catch (e) {
+      show(recoveryMessage(e, t));
+    } finally {
+      pending.current = false;
+      load(false);
+      mutate({ kind: "idle" });
+    }
   };
   useEffect(() => {
     act(refresh);
@@ -93,22 +151,25 @@ export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
     ? sync.upstream.slice(sync.remoteName.length + 1)
     : undefined;
   async function network(op: string) {
-    const result = await ctx.rpc.call<{ ok: boolean }>("worktree." + op, {
-      ...scope,
-      remote: sync?.remoteName,
-      ...(op === "pull"
-        ? { strategy: "ff-only", branch: tracking || undefined }
-        : {}),
-    });
-    if (!result.ok) {
-      show(
-        t(
-          "Fetch and review changes. Merge conflicts manually before retrying.",
-          "请先抓取并审阅变更，手动解决冲突后重试。",
-        ),
-      );
-      return;
-    }
+    if (!sync) return;
+    const result = await ctx.rpc.call<{ ok: boolean; code?: string }>(
+      "worktree." + op,
+      {
+        ...scope,
+        remote: sync.remoteName,
+        ...(op === "fetch"
+          ? {}
+          : {
+              expectedBranch: sync.target.branch,
+              expectedHead: sync.target.sha || null,
+              expectedRemote: sync.remoteName,
+            }),
+        ...(op === "pull"
+          ? { strategy: "ff-only", branch: tracking || undefined }
+          : {}),
+      },
+    );
+    if (!result.ok) throw result;
     await refresh();
   }
   function attach(item: Item) {
@@ -182,19 +243,21 @@ export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
       ? data?.changes
       : checks;
   function closeRequest() {
-    open(false);
-    write("");
+    navigate({ kind: tab });
     show("");
   }
   const text = (
     <Textarea
+      disabled={mutation.kind !== "idle"}
       rows={4}
       aria-label={t("Description or comment", "描述或评论")}
       placeholder={t("Description or comment", "描述或评论")}
       value={body}
       onChange={(e) => {
         revision.current++;
-        write(e.target.value);
+        if (view.kind === "create") navigate({ ...view, body: e.target.value });
+        else if (view.kind === "detail")
+          navigate({ ...view, comment: e.target.value });
       }}
     />
   );
@@ -277,7 +340,9 @@ export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
                         !!diverged ||
                         (i === 2 && tracking !== sync.target.branch)))
                   }
-                  onClick={() => act(() => network(op))}
+                  onClick={() =>
+                    act(() => network(op), { kind: "syncing", operation: op })
+                  }
                 >
                   {t(["Fetch", "Pull", "Push"][i], ["抓取", "拉取", "推送"][i])}
                 </Button>
@@ -364,9 +429,7 @@ export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
               ]}
               onChange={(key) => {
                 if (busy) return;
-                view(key);
-                inspect(undefined);
-                write("");
+                navigate({ kind: key as Tab });
                 if (key === "checks")
                   act(async () => jobs(await call<Item[]>("checks")));
               }}
@@ -375,10 +438,14 @@ export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
               size="sm"
               disabled={busy}
               onClick={() => {
-                write("");
                 show("");
-                name("");
-                open(true);
+                navigate({
+                  kind: "create",
+                  tab,
+                  base: "",
+                  title: "",
+                  body: "",
+                });
               }}
             >
               <Plus size={14} /> {t("Create", "创建")} {mr}
@@ -399,7 +466,7 @@ export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
                     placeholder={t("Target branch", "目标分支")}
                     onChange={(e) => {
                       revision.current++;
-                      target(e.target.value);
+                      navigate({ ...view, base: e.target.value });
                     }}
                   />
                 </Field>
@@ -409,7 +476,7 @@ export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
                     value={title}
                     onChange={(e) => {
                       revision.current++;
-                      name(e.target.value);
+                      navigate({ ...view, title: e.target.value });
                     }}
                   />
                 </Field>
@@ -431,8 +498,7 @@ export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
                           locale: ctx.workbench.getSnapshot().locale,
                         });
                         if (key === revision.current) {
-                          name(d.title);
-                          write(d.body);
+                          navigate({ ...view, title: d.title, body: d.body });
                         }
                       })
                     }
@@ -444,10 +510,13 @@ export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
                     variant="primary"
                     disabled={busy || !title || !base}
                     onClick={() =>
-                      act(async () => {
-                        await call("create", { base, title, body });
-                        await refresh();
-                      })
+                      act(
+                        async () => {
+                          await call("create", { base, title, body });
+                          await refresh();
+                        },
+                        { kind: "creating" },
+                      )
                     }
                   >
                     {t("Create", "创建")} {mr}
@@ -465,7 +534,8 @@ export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
                 variant="ghost"
                 size="icon-sm"
                 aria-label={t("Back", "返回")}
-                onClick={() => inspect(undefined)}
+                disabled={busy}
+                onClick={() => navigate({ kind: tab })}
               >
                 <ArrowLeft size={14} />
               </Button>{" "}
@@ -477,17 +547,27 @@ export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
                 size="sm"
                 disabled={busy || !body}
                 onClick={() =>
-                  act(async () => {
-                    await call("comment", {
-                      issue,
-                      number: detail.number,
-                      body,
-                    });
-                    write("");
-                    inspect(
-                      await call("detail", { issue, number: detail.number }),
-                    );
-                  })
+                  act(
+                    async () => {
+                      await call("comment", {
+                        issue,
+                        number: detail.number,
+                        body,
+                      });
+                      navigate({
+                        kind: "detail",
+                        item: detail,
+                        comment: "",
+                        tab,
+                      });
+                      const item = await call<Item>("detail", {
+                        issue,
+                        number: detail.number,
+                      });
+                      navigate({ kind: "detail", item, comment: "", tab });
+                    },
+                    { kind: "commenting", number: detail.number },
+                  )
                 }
               >
                 {t("Comment", "评论")}
@@ -526,10 +606,15 @@ export function Panel({ ctx, scope }: { ctx: Context; scope: Scope }) {
                     disabled={busy}
                     onClick={() =>
                       act(async () => {
-                        write("");
-                        inspect(
-                          await call("detail", { issue, number: item.number }),
-                        );
+                        navigate({
+                          kind: "detail",
+                          tab,
+                          comment: "",
+                          item: await call<Item>("detail", {
+                            issue,
+                            number: item.number,
+                          }),
+                        });
                       })
                     }
                   >

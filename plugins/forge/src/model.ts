@@ -8,6 +8,7 @@ export const platforms = [
 export type Platform = (typeof platforms)[number];
 export type Account = {
   id: string;
+  secretId?: string;
   provider: Platform;
   label: string;
   serverUrl: string;

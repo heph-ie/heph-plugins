@@ -12,43 +12,75 @@ import {
   EmptyState,
 } from "@heph/ui";
 import { Download, FileText, RefreshCw, Play, Square } from "lucide-react";
-import { useState, useEffect } from "react";
-import { mount, locale, useTarget, type Context } from "./ui";
+import { useState, useEffect, useRef } from "react";
+import {
+  mount,
+  locale,
+  useTarget,
+  type Context,
+} from "../../../tools/plugin-ui";
 import type { Detection, build } from "./tools";
 import "./style.css";
 type Target = { workspaceId: string; threadId?: string; file?: string };
 type Job = { phase: string; log: string };
 type Result = Awaited<ReturnType<typeof build>>;
-export async function compile(ctx: Context, p: Target) {
-  const t = locale(ctx);
-  if (!p?.workspaceId) throw Error("NO_WORKSPACE");
-  const status = await ctx.rpc.call<Detection>("latex.detect");
-  if (!status.ready) {
-    ctx.inspector.openTab("latex");
-    return;
-  }
-  const result = await ctx.rpc.call<Result>("latex.buildPdf", p);
-  if (result.ok && result.pdfRelativePath) {
-    const opened = ctx.inspector.openResource(
-      encodeWorkspaceFileUri({ ...p, path: result.pdfRelativePath }),
+const generations = new WeakMap<Context, number>();
+export async function compile(
+  ctx: Context,
+  target: Target,
+  jobId = crypto.randomUUID(),
+  signal?: AbortSignal,
+) {
+  const p = { ...target };
+  const generation = (generations.get(ctx) ?? 0) + 1;
+  generations.set(ctx, generation);
+  function current() {
+    const s = ctx.workbench.getSnapshot();
+    return (
+      !signal?.aborted &&
+      generations.get(ctx) === generation &&
+      s.activeWorkspaceId === p.workspaceId &&
+      (s.activeThreadId ?? undefined) === p.threadId
     );
-    ctx.toast.show({
-      title: opened
-        ? t("PDF built", "PDF 编译成功")
-        : t("PDF built · Enable PDF Preview", "已编译，请启用 PDF 预览"),
-      description: result.pdfRelativePath,
-      tone: opened ? "done" : "info",
-    });
-  } else {
-    ctx.inspector.openTab("latex");
-    ctx.toast.show({
-      title: t("Build failed", "编译失败"),
-      tone: "fail",
-      description:
-        result.diagnostics[0]?.message ?? result.logExcerpt.slice(-250),
-    });
   }
-  return result;
+  try {
+    const t = locale(ctx);
+    if (!p?.workspaceId) throw Error("NO_WORKSPACE");
+    const status = await ctx.rpc.call<Detection>("latex.detect");
+    if (!current()) return;
+    if (!status.ready) {
+      ctx.inspector.openTab("latex");
+      return;
+    }
+    const result = await ctx.rpc.call<Result>("latex.buildPdf", {
+      ...p,
+      jobId,
+    });
+    if (!current()) return;
+    if (result.ok && result.pdfRelativePath) {
+      const opened = ctx.inspector.openResource(
+        encodeWorkspaceFileUri({ ...p, path: result.pdfRelativePath }),
+      );
+      ctx.toast.show({
+        title: opened
+          ? t("PDF built", "PDF 编译成功")
+          : t("PDF built · Enable PDF Preview", "已编译，请启用 PDF 预览"),
+        description: result.pdfRelativePath,
+        tone: opened ? "done" : "info",
+      });
+    } else {
+      ctx.inspector.openTab("latex");
+      ctx.toast.show({
+        title: t("Build failed", "编译失败"),
+        tone: "fail",
+        description:
+          result.diagnostics[0]?.message ?? result.logExcerpt.slice(-250),
+      });
+    }
+    return result;
+  } catch (e) {
+    if (current()) throw e;
+  }
 }
 export function Setup({
   ctx,
@@ -65,8 +97,20 @@ export function Setup({
     [ask, confirm] = useState(false),
     [file, choose] = useState(""),
     [result, show] = useState<Result>(),
-    [busy, building] = useState(false),
+    [active, building] = useState<{
+      jobId: string;
+      controller: AbortController;
+    }>(),
+    [misses, retry] = useState(0),
     [error, fail] = useState(false);
+  const busy = !!active;
+  const observation = useRef(0);
+  function receive(j: Job) {
+    observation.current++;
+    update(j);
+    retry(0);
+    if (j.phase !== "running" && j.phase !== "idle") refresh();
+  }
   function act<T>(name: string, p?: unknown, done?: (value: T) => void) {
     ctx.rpc
       .call<T>("latex." + name, p)
@@ -74,22 +118,28 @@ export function Setup({
       .catch(() => fail(true));
   }
   const refresh = () => act<Detection>("detect", {}, set);
+  useEffect(refresh, []);
   useEffect(() => {
-    refresh();
-    act<Job>("installStatus", {}, update);
-  }, []);
-  useEffect(() => {
-    if (job?.phase !== "running") return;
-    const id = setTimeout(
-      () =>
-        act<Job>("installStatus", {}, (j) => {
-          update(j);
-          if (j.phase !== "running") refresh();
-        }),
-      700,
+    if (job && job.phase !== "running") return;
+    const generation = ++observation.current;
+    const poll = () =>
+      ctx.rpc.call<Job>("latex.installStatus", {}).then(
+        (j) => {
+          if (generation === observation.current) receive(j);
+        },
+        () => {
+          if (generation === observation.current) retry((n) => n + 1);
+        },
+      );
+    const timer = setTimeout(
+      poll,
+      misses ? Math.min(700 * 2 ** misses, 10000) : job ? 700 : 0,
     );
-    return () => clearTimeout(id);
-  }, [job]);
+    return () => {
+      clearTimeout(timer);
+      observation.current++;
+    };
+  }, [job, misses]);
   const running = job?.phase === "running";
   const installLabel = t("Install TinyTeX + latexmk", "安装 TinyTeX + latexmk");
   const ready = tools?.ready;
@@ -147,7 +197,7 @@ export function Setup({
   const install =
     tools &&
     (running ? (
-      <Button size="sm" onClick={() => act("cancelInstall")}>
+      <Button size="sm" onClick={() => act<Job>("cancelInstall", {}, receive)}>
         {t("Cancel install", "取消安装")}
       </Button>
     ) : (
@@ -184,13 +234,20 @@ export function Setup({
   const canBuild = ready && target.workspaceId && !busy && !running;
   function buildPdf() {
     if (!canBuild) return;
-    building(true);
+    const jobId = crypto.randomUUID(),
+      controller = new AbortController();
+    building({ jobId, controller });
     fail(false);
     show(undefined);
-    compile(ctx, { ...target, file: file || undefined })
+    compile(
+      ctx,
+      { ...target, file: file || undefined },
+      jobId,
+      controller.signal,
+    )
       .then(show)
       .catch(() => fail(true))
-      .finally(() => building(false));
+      .finally(() => building(undefined));
   }
   const main = t("Main document", "主文档");
   const input = (
@@ -207,7 +264,12 @@ export function Setup({
     />
   );
   const button = busy ? (
-    <Button onClick={() => act("cancelBuild", target)}>
+    <Button
+      onClick={() => {
+        active.controller.abort();
+        act("cancelBuild", { ...target, jobId: active.jobId });
+      }}
+    >
       <Square size={13} />
       {t("Cancel", "取消")}
     </Button>
@@ -256,13 +318,22 @@ export function Setup({
       />
     )
   );
-  const alert = error && (
-    <div className="latex-error" role="alert">
+  const alert = misses ? (
+    <div role="status">
       {t(
-        "Check the toolchain and main .tex path.",
-        "请检查工具链和主文档路径。",
+        "Installation status unavailable. Retrying…",
+        "无法获取安装状态，正在重试…",
       )}
     </div>
+  ) : (
+    error && (
+      <div className="latex-error" role="alert">
+        {t(
+          "Check the toolchain and main .tex path.",
+          "请检查工具链和主文档路径。",
+        )}
+      </div>
+    )
   );
   return (
     <>
@@ -335,7 +406,7 @@ export function Setup({
         onConfirm={() => {
           confirm(false);
           fail(false);
-          act<Job>("installTinyTex", { confirmed: true }, update);
+          act<Job>("installTinyTex", { confirmed: true }, receive);
         }}
       />
     </>

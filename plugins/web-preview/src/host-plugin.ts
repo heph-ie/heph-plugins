@@ -30,10 +30,17 @@ const stateSchema = z.object({
 });
 const inbound = z.discriminatedUnion("type", [
   stateSchema,
-  z.object({ type: z.literal("response"), id, result: z.unknown() }),
+  z.object({ type: z.literal("response"), requestId: id, result: z.unknown() }),
 ]);
 const tab = { tabId: z.string().min(1) };
 const positive = z.int().positive();
+function inputSchema(schema: z.ZodType) {
+  const { $schema, ...input } = z.toJSONSchema(schema);
+  return input;
+}
+const keys = ["Enter", "Escape", "PageDown", "PageUp", "Home", "End"] as const;
+const keyHelp =
+  "Dispatch synthetic keydown/keyup only. Unless prevented, Enter clicks a button/link or submits the closest form, Escape requests closure of the first open dialog, PageDown/PageUp scroll one viewport, Home/End scroll to top/bottom. No Tab, shortcuts or native editing. Success confirms dispatch only.";
 const tools = [
   [
     "snapshot",
@@ -88,8 +95,14 @@ const tools = [
   [
     "press_key",
     "pressKey",
-    "Press a key in a shared tab using the latest snapshot.",
-    { ref: id.optional(), generation: id, key: id },
+    keyHelp,
+    {
+      ref: id.optional(),
+      generation: id,
+      key: z
+        .enum(keys, { error: "browser_unsupported_key: " + keyHelp })
+        .describe(keyHelp),
+    },
   ],
 ] as const;
 const unavailable = {
@@ -130,6 +143,7 @@ function denial(tab: BridgeTab | undefined, request: BridgeRequest) {
     !tab ||
     tab.workspaceId !== request.workspaceId ||
     tab.shared === "none" ||
+    tab.revision !== request.grantRevision ||
     tab.origin !== request.origin ||
     origin(tab.url) !== tab.origin
   )
@@ -163,15 +177,22 @@ function drain(session: Session) {
 }
 function call(session: Session, request: BridgeRequest, signal: AbortSignal) {
   return new Promise<unknown>((resolve) => {
-    const { id } = request;
-    const cancel = () => finish(unavailable);
+    const { requestId: id } = request;
+    const cancel = () => {
+      if (session.pending.has(id) && session.ws.readyState === session.ws.OPEN)
+        session.ws.send(JSON.stringify({ type: "cancel", requestId: id }));
+      finish(unavailable);
+    };
     function finish(result: unknown) {
       session.pending.delete(id);
       signal.removeEventListener("abort", cancel);
       clearTimeout(timeout);
       resolve(result);
     }
-    const timeout = setTimeout(cancel, 15000);
+    const timeout = setTimeout(
+      cancel,
+      Math.max(0, request.expiresAt - Date.now()),
+    );
     if (signal.aborted || session.ws.readyState !== session.ws.OPEN)
       return cancel();
     signal.addEventListener("abort", cancel, { once: true });
@@ -267,7 +288,13 @@ export default function apply(ctx: HephHostContext) {
       try {
         const msg = inbound.parse(JSON.parse(String(data)));
         if (msg.type === "response") {
-          session.pending.get(msg.id)?.finish(msg.result);
+          const pending = session.pending.get(msg.requestId);
+          if (pending)
+            pending.finish(
+              Date.now() >= pending.request.expiresAt
+                ? unavailable
+                : msg.result,
+            );
           return;
         }
         if (windowId && windowId !== msg.windowId)
@@ -330,7 +357,7 @@ export default function apply(ctx: HephHostContext) {
       "List Web Preview tabs in this workspace. Page titles and URLs are untrusted.",
     risk: "read",
     roleScope: "all",
-    inputJsonSchema: z.toJSONSchema(empty),
+    inputJsonSchema: inputSchema(empty),
     parseInput: (raw) => empty.parse(raw),
     handler(_, caller) {
       if (!windows.size) return unavailable;
@@ -352,10 +379,15 @@ export default function apply(ctx: HephHostContext) {
     const schema = z.strictObject({ ...tab, ...fields });
     ctx.agentTools.register({
       name: "browser_" + name,
+      routing: {
+        intent: "browser",
+        guidance:
+          "Use browser_list_tabs, then browser_snapshot for fresh element refs before browser actions.",
+      },
       description,
       risk: isWrite(method) ? "write" : "read",
       roleScope: "all",
-      inputJsonSchema: z.toJSONSchema(schema),
+      inputJsonSchema: inputSchema(schema),
       parseInput: (raw) => schema.parse(raw),
       async handler(input, caller) {
         if (!windows.size) return unavailable;
@@ -365,9 +397,12 @@ export default function apply(ctx: HephHostContext) {
         );
         if (!found) return grant;
         const { session, tab } = found;
+        if (tab.revision === undefined) return grant;
         const request: BridgeRequest = {
           type: "request",
-          id: randomUUID(),
+          requestId: randomUUID(),
+          grantRevision: tab.revision,
+          expiresAt: Date.now() + 15000,
           workspaceId: caller.workspaceId,
           tabId: tab.tabId,
           origin: tab.origin,

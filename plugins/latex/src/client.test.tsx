@@ -7,7 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import apply, { Setup } from "./client";
-import type { Context } from "./ui";
+import type { Context } from "../../../tools/plugin-ui";
 afterEach(cleanup);
 const target = { workspaceId: "w", threadId: "t" };
 function fixture(ready: boolean) {
@@ -22,7 +22,13 @@ function fixture(ready: boolean) {
         invoke = fn;
       },
     },
-    workbench: { getSnapshot: () => ({ locale: "en" }) },
+    workbench: {
+      getSnapshot: () => ({
+        locale: "en",
+        activeWorkspaceId: "w",
+        activeThreadId: "t",
+      }),
+    },
     rpc: {
       call: vi.fn(async (m: string) =>
         m === "latex.detect"
@@ -96,5 +102,32 @@ it("builds on Enter only after composition in the compact inspector", async () =
   expect(ctx.rpc.call).toHaveBeenCalledWith("latex.buildPdf", {
     ...target,
     file: "论文.tex",
+    jobId: expect.any(String),
   });
+});
+it("suppresses inspector navigation after switching threads", async () => {
+  const { ctx, invoke } = fixture(true);
+  const snapshot = ctx.workbench.getSnapshot();
+  ctx.workbench.getSnapshot = () => snapshot;
+  const pending = invoke(target);
+  await Promise.resolve();
+  Object.assign(snapshot, { activeThreadId: "next" });
+  await pending;
+  expect(ctx.inspector.openResource).not.toHaveBeenCalled();
+  expect(ctx.inspector.openTab).not.toHaveBeenCalled();
+});
+it("recovers after a missed installation poll and detects again", async () => {
+  const { ctx } = fixture(false);
+  let polls = 0;
+  vi.mocked(ctx.rpc.call).mockImplementation(async (method) => {
+    if (method === "latex.installStatus") {
+      if (++polls === 2) throw Error();
+      return { phase: polls === 1 ? "running" : "done" };
+    }
+    return { ready: polls === 3, installedTools: {}, missingTools: [] };
+  });
+  render(<Setup ctx={ctx} target={target} />);
+  await screen.findByText(/Retrying/, {}, { timeout: 2500 });
+  await screen.findByText("Ready", {}, { timeout: 3000 });
+  expect(polls).toBe(3);
 });

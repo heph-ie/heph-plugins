@@ -241,30 +241,47 @@ function Reader({
     setDraft(undefined)
     update()
   }
-  const [open, toggle] = useState(false)
-  const input = useRef<HTMLInputElement>(null)
-  const [hits, setHits] = useState<Hit[]>([])
-  const [index, select] = useState(0)
-  const [busy, setBusy] = useState(false)
-  const [attachmentError, setAttachmentError] = useState("")
-  const [error, setError] = useState("")
-  const generation = useRef(0)
-  useEffect(
-    () => () => {
-      generation.current++
-    },
-    [],
+  type SearchState = {
+    pdf: PDFDocumentProxy
+    revision: number
+    query: string
+  } & (
+    | { kind: "closed" | "idle" | "searching" }
+    | { kind: "results"; hits: Hit[]; index: number }
+    | { kind: "failed"; error: string }
   )
-  function reset() {
-    generation.current++
-    setBusy(false)
-    setHits([])
-    select(0)
+  const input = useRef<HTMLInputElement>(null)
+  const [attachmentError, setAttachmentError] = useState("")
+  const generation = useRef(0)
+  const [state, setSearch] = useState<SearchState>({
+    pdf,
+    revision: 0,
+    query: "",
+    kind: "closed",
+  })
+  const open = state.pdf === pdf && state.kind !== "closed"
+  const hits = open && state.kind === "results" ? state.hits : []
+  const index = state.kind === "results" ? state.index : 0
+  const busy = state.kind === "searching"
+  const error = open && state.kind === "failed" ? state.error : ""
+  useLayoutEffect(() => {
+    reset(false)
+    return () => {
+      generation.current++
+    }
+  }, [pdf])
+  function reset(visible: boolean, query = "") {
+    setSearch({
+      pdf,
+      revision: ++generation.current,
+      query,
+      kind: visible ? "idle" : "closed",
+    })
   }
   function move(delta: number) {
     if (!hits.length) return
     const next = (index + delta + hits.length) % hits.length
-    select(next)
+    if (state.kind === "results") setSearch({ ...state, index: next })
     jump(hits[next].page)
   }
   async function find() {
@@ -275,8 +292,8 @@ function Reader({
     const query = input.current!.value.trim().toLowerCase()
     if (!query || busy) return
     const id = ++generation.current
-    setBusy(true)
-    setError("")
+    const owner = { pdf, revision: id, query }
+    setSearch({ ...owner, kind: "searching" })
     const results: Hit[] = []
     try {
       for (let page = 1; page <= count; page++) {
@@ -298,12 +315,16 @@ function Reader({
           results.push({ page, start, end: start + query.length })
         }
       }
-      setHits(results)
+      if (id !== generation.current) return
+      setSearch({ ...owner, kind: "results", hits: results, index: 0 })
       if (results.length) jump(results[0].page)
     } catch {
-      if (id === generation.current) setError(t("Search failed", "搜索失败"))
-    } finally {
-      if (id === generation.current) setBusy(false)
+      if (id === generation.current)
+        setSearch({
+          ...owner,
+          kind: "failed",
+          error: t("Search failed", "搜索失败"),
+        })
     }
   }
   useEffect(() => {
@@ -327,7 +348,7 @@ function Reader({
         return
       e.preventDefault()
       e.stopPropagation()
-      toggle(true)
+      if (!input.current) reset(true)
       input.current?.select()
     }
     window.addEventListener("keydown", shortcut, true)
@@ -459,8 +480,7 @@ function Reader({
           title={search}
           aria-pressed={open}
           onClick={() => {
-            reset()
-            toggle(!open)
+            reset(!open)
           }}
         >
           <Search />
@@ -482,15 +502,14 @@ function Reader({
             placeholder={search}
             autoFocus
             ref={input}
-            onChange={reset}
+            onChange={(e) => reset(true, e.target.value)}
             onKeyDown={(e) => {
               e.stopPropagation()
               if (composing(e)) return
               if (e.key === "Enter")
                 void (e.shiftKey && hits.length ? move(-1) : find())
               if (e.key === "Escape") {
-                reset()
-                toggle(false)
+                reset(false)
                 pane.current?.focus()
               }
             }}
@@ -515,8 +534,7 @@ function Reader({
           <button
             aria-label={t("Close", "关闭")}
             onClick={() => {
-              reset()
-              toggle(false)
+              reset(false)
             }}
           >
             <X />

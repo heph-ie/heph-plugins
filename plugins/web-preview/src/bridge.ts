@@ -16,7 +16,9 @@ export interface BridgeState {
 
 export interface BridgeRequest {
   type: "request";
-  id: string;
+  grantRevision: number;
+  expiresAt: number;
+  requestId: string;
   workspaceId: string;
   tabId: string;
   origin: string;
@@ -33,6 +35,6 @@ export interface BridgeRequest {
 
 export interface BridgeResponse {
   type: "response";
-  id: string;
+  requestId: string;
   result: unknown;
 }
